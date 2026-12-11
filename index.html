@@ -1,0 +1,1619 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Страйдер: Альянс</title>
+<meta name="claude:search" content="3D-гра в браузері про бої роботів-страйдерів. Керуєш юнітом, відбиваєш хвилі ворогів, відкриваєш кейси та крейти, проходиш сюжетні глави. Схожа на екшн із роботами та гача-кейсами.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: повноекранний canvas, HUD по кутах, меню поверх. Одна темна тема: це гра */
+:root{--bg:#12151f;--panel:rgba(20,23,34,.86);--line:#3a4058;--fg:#ece9e4;--dim:#a2a7bb;--red:#ff5a4a;--teal:#58d6c0;--gold:#f0c24b;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;position:relative}
+canvas{cursor:crosshair}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hudc{pointer-events:none}
+h1,h2,h3,.disp{font-family:"Russo One",Rubik,sans-serif;font-weight:400;margin:0;text-wrap:balance}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--teal)}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:#a8332a;border-color:var(--red)}
+#top{position:absolute;top:12px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+#top>*{pointer-events:auto}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 11px;font-variant-numeric:tabular-nums;font-size:13px}
+#coins{color:var(--gold);font-size:17px}
+#hp{width:260px;height:10px;background:#2a2e40;margin-top:6px}
+#hp i{display:block;height:100%;background:var(--teal)}
+#acts{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;justify-content:center;width:max-content;max-width:min(1200px,calc(100% - 700px))}
+#acts button{min-width:84px;min-height:62px;padding:6px 10px 8px;font-size:13px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:4px}
+#acts button kbd{font:600 11px/1 ui-monospace,Consolas,monospace;color:var(--fg);background:#2d3350;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:3px 6px}
+#acts.many button{min-width:70px!important;min-height:54px!important;padding:4px 6px}
+#acts.many button kbd{font-size:10px;padding:2px 5px}
+#acts button b{display:block;font-weight:600;font-size:13px}
+#acts button i{position:absolute;left:0;bottom:0;height:4px;background:var(--red)}
+#msg{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:clamp(20px,5vw,36px);text-shadow:0 2px 8px #000;pointer-events:none}
+#cross{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 3px #000,inset 0 0 3px #000;pointer-events:none;display:none}
+#cross:after{content:"";position:absolute;left:7px;top:7px;width:2px;height:2px;background:#fff;border-radius:50%}
+#keyhint{position:absolute;left:20px;bottom:16px;font-size:12px;line-height:1.7;color:var(--dim);pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;opacity:.85}
+#keyhint kbd,.keys kbd{font:600 11px/1 ui-monospace,Consolas,monospace;color:var(--fg);background:#2d3350;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:3px 6px;margin-right:2px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 24px;width:100%;text-align:left;font-size:13px;color:var(--dim)}
+.keys span{display:flex;gap:8px;align-items:center}
+.keys span kbd{flex:none}
+.hint{font-size:12px;color:var(--dim)}
+.sens{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:13px}
+.screen img{-webkit-user-drag:none}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:rgba(10,12,19,.88);display:flex;padding-block:20px;padding-left:24px;padding-right:24px;box-sizing:border-box}
+.inner{margin:auto;width:100%;max-width:1100px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center}
+.screen h1{font-size:clamp(32px,4vw,60px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;width:100%}
+.card{background:#1c2030;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;color:var(--dim);line-height:1.45}
+.card img{width:100%;display:block}
+.card h3{color:var(--fg);font-size:15px;margin:4px 0}
+.card.lock img{filter:brightness(.28)}
+.card.sel{border-color:var(--teal)}
+.card button{margin-top:8px;width:100%}
+#top .row{justify-content:flex-end}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+p{margin:0;max-width:90ch;color:var(--dim);line-height:1.5}
+#reel{width:100%;overflow:hidden;position:relative;border-block:2px solid var(--line)}
+#reel:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--gold)}
+#strip{display:flex;width:max-content}
+#strip div{width:120px;box-sizing:border-box;padding:6px;font-size:12px}
+#strip img{width:100%}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&family=Russo+One&display=swap">
+<canvas id="gl"></canvas><canvas id="hudc"></canvas>
+<div id="top">
+ <div class="box"><div class="disp" id="uname"></div><div id="hp"><i></i></div><div id="winfo"></div></div>
+ <div class="row"><div class="box" id="coins"></div><div class="box hint"><kbd>Esc</kbd> меню · <kbd>I</kbd> інвентар · <kbd>B</kbd> база</div></div>
+</div>
+<div hidden><button id="caseBtn">Кейс · 100</button><button id="baseBtn">На базу</button><button id="invBtn">Інвентар</button><button id="crateBtn">Крейт · 500</button><button id="pauseBtn">Меню</button></div>
+<div id="cross"></div>
+<div id="keyhint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> рух · <kbd>Пробіл</kbd>/<kbd>Shift</kbd> вгору/вниз<br>мишка — камера · <kbd>ЛКМ</kbd> вогонь · <kbd>ПКМ</kbd> варп</div>
+<div id="acts"></div>
+<div id="msg"></div>
+<div class="screen" id="menu"><div class="inner">
+ <h1>Страйдер: Альянс</h1>
+ <p>Твої юніти в бою. Відбивай хвилі деструкторів та облівіліаторів, збирай монети й вибивай юнітів із кейса.</p>
+ <div class="row"><button class="primary" id="play">Грати</button><button id="menuCase">Відкрити кейс · 100</button><button id="menuCrate">Крейт · 500</button><button id="restartBtn">Рестарт</button><button id="sound">Звук: увімк</button></div>
+ <label class="sens">Чутливість миші <input type="range" id="sens" min="0.4" max="2.5" step="0.05" value="1"><span id="sensV">1.0×</span></label>
+ <h2>Інвентар</h2>
+ <p>На полі бою один юніт. Вибери, хто піде в бій.</p>
+ <div class="cards" id="hangar"></div>
+ <h2>Керування</h2>
+ <div class="keys">
+  <span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>рух</span>
+  <span><kbd>Мишка</kbd>камера (клікни по грі, щоб захопити курсор)</span>
+  <span><kbd>ЛКМ</kbd>вогонь (утримуй) · також <kbd>F</kbd></span>
+  <span><kbd>ПКМ</kbd>варп у точку під прицілом · також <kbd>R</kbd></span>
+  <span><kbd>Пробіл</kbd>вгору</span>
+  <span><kbd>Shift</kbd>вниз</span>
+  <span><kbd>Q</kbd><kbd>E</kbd>уміння</span>
+  <span><kbd>G</kbd><kbd>T</kbd><kbd>Z</kbd>додаткові уміння</span>
+  <span><kbd>C</kbd>переворот</span>
+  <span><kbd>B</kbd>на базу / у бій</span>
+  <span><kbd>H</kbd>випустити Герцога й Імператора разом (на перерві)</span>
+  <span><kbd>V</kbd>контроль (Командир)</span>
+  <span><kbd>X</kbd>заражені (Командир)</span>
+  <span><kbd>U</kbd>режим пушок · <kbd>Y</kbd> режим · <kbd>M</kbd> меха (Командир)</span>
+  <span><kbd>I</kbd>інвентар</span>
+  <span><kbd>Esc</kbd>пауза / меню</span>
+ </div>
+</div></div>
+<div class="screen" id="case" hidden><div class="inner">
+ <h2>Кейс Альянсу</h2>
+ <p>Страйдер 63,4% · Титан 20% · Звукар-страйдер 5% · Звукар 8% · Великий Звукар 2% · Звукар-титан 0,5% · Телегром 1% · Герцог 0,1% · Імператор 0,01%. За повторку отримуєш 50 монет.</p>
+ <p id="pity"></p>
+ <div id="reel"><div id="strip"></div></div>
+ <h3 id="drop">&nbsp;</h3>
+ <div class="row"><button class="primary" id="open">Відкрити за 100</button><button class="primary" id="open10">Відкрити 10 за 1000</button><button class="primary" id="openAll">На всі гроші</button><button id="closeCase">Назад</button></div>
+</div></div>
+<script>
+// ---------- математика та WebGL ----------
+const cv=document.getElementById('gl'),gl=cv.getContext('webgl',{antialias:true});
+const V={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+len:a=>Math.hypot(a[0],a[1],a[2]),norm:a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]},
+cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]};
+function mmul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+function persp(f,a,n,fa){const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0])}
+function look(e,t){const z=V.norm(V.sub(e,t)),x=V.norm(V.cross([0,1,0],z)),y=V.cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(x,e),-V.dot(y,e),-V.dot(z,e),1])}
+function model(p,yaw=0,pitch=0,s=1){const c=Math.cos(yaw),n=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+return new Float32Array([c*s,0,-n*s,0, n*sp*s,cp*s,c*sp*s,0, n*cp*s,-sp*s,c*cp*s,0, p[0],p[1],p[2],1])}
+function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(h);gl.attachShader(p,h)}gl.linkProgram(p);return p}
+const solid=prog(`attribute vec3 p,n,c;attribute float e;uniform mat4 vp,m;varying vec3 N,C,W;varying float E;
+void main(){vec4 w=m*vec4(p,1.);W=w.xyz;N=mat3(m)*n;C=c;E=e;gl_Position=vp*w;}`,
+`precision mediump float;varying vec3 N,C,W;varying float E;uniform vec3 eye;uniform float t,flash,fogK,blue;
+void main(){vec3 n=normalize(N),v=normalize(eye-W),l=normalize(vec3(.45,.8,.35));
+float d=max(dot(n,l),0.),rim=pow(1.-max(dot(n,v),0.),3.),spec=pow(max(dot(n,normalize(l+v)),0.),24.);
+vec3 col=C*(.46+.9*d+.18*max(n.y,0.))+vec3(.35,.45,.7)*rim*.45+spec*.35;
+col=mix(col,C*(1.15+.2*sin(t*2.5)),E);if(blue>.5&&E>.35){float l=max(col.r,max(col.g,col.b));col=blue>1.5?vec3(l,l*.2,l*.12):vec3(l*.15,l*.45,l);}col+=flash*vec3(.6,.25,.2);
+float f=clamp((length(eye-W)-90.)/330.,0.,1.)*fogK;gl_FragColor=vec4(mix(col,vec3(.52,.62,.8),f),1.);}`);
+const glowP=prog(`attribute vec2 q;uniform mat4 vp;uniform vec3 pos,rt,up;uniform float s;varying vec2 u;
+void main(){u=q;gl_Position=vp*vec4(pos+(rt*q.x+up*q.y)*s,1.);}`,
+`precision mediump float;varying vec2 u;uniform vec4 col;void main(){float a=max(0.,1.-length(u));gl_FragColor=vec4(col.rgb,col.a*a*a);}`);
+const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+const U={};for(const k of['vp','m','eye','t','flash','fogK','blue'])U[k]=gl.getUniformLocation(solid,k);
+const G={};for(const k of['vp','pos','rt','up','s','col'])G[k]=gl.getUniformLocation(glowP,k);
+const A=['p','n','c','e'].map(k=>gl.getAttribLocation(solid,k)),Q=gl.getAttribLocation(glowP,'q');
+
+// ---------- "пластилінові" деталі ----------
+class Clay{
+ constructor(){this.d=[];this.glows=[];this.smear=null}
+ grid(nu,nv,f,col,e,lump){ // f(u,v)->[pos,normal]
+  lump=0;const P=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){let[p,n]=f(i/nu,j/nv);
+   const h=Math.sin(p[0]*7.3+p[1]*5.1)*Math.sin(p[1]*6.7+p[2]*8.9);p=V.add(p,V.mul(n,h*lump));
+   const k=1;let cc=V.mul(col,k);if(!e&&this.smear){const m=Math.sin(p[0]*2.9+Math.sin(p[1]*3.7)*2)*Math.sin(p[1]*2.3+p[2]*4.1+Math.sin(p[0]*5.3));if(m>.3){const w=Math.min(1,(m-.3)*3);cc=V.add(V.mul(cc,1-w),V.mul(this.smear,w))}}P.push([p,n,cc])}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;for(const x of[a,c,b,b,c,d]){const[p,n,cl]=P[x];this.d.push(...p,...n,...cl,e)}}
+ }
+ ball(c,r,col,e=0,lump=.04){const R=typeof r=='number'?[r,r,r]:r;
+  this.grid(14,10,(u,v)=>{const a=u*6.2832,b=(v-.5)*3.14159,n=[Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)];
+   return[[c[0]+n[0]*R[0],c[1]+n[1]*R[1],c[2]+n[2]*R[2]],V.norm([n[0]/R[0],n[1]/R[1],n[2]/R[2]])]},col,e,e?0:lump)}
+ limb(a,b,r1,r2,col,e=0){const ax=V.sub(b,a),d=V.norm(ax),s=V.norm(V.cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),t=V.cross(d,s);
+  this.grid(10,12,(u,v)=>{const g=u*6.2832;let h,w,q,r;
+   if(v<.25){w=(v/.25-1)*1.5708;h=0;r=r1}else if(v>.75){w=(v-.75)/.25*1.5708;h=1;r=r2}else{w=0;h=(v-.25)/.5;r=r1+(r2-r1)*h}
+   const rad=V.add(V.mul(s,Math.cos(g)),V.mul(t,Math.sin(g))),n=V.add(V.mul(rad,Math.cos(w)),V.mul(d,Math.sin(w)));
+   return[V.add(V.add(a,V.mul(ax,h)),V.mul(n,r)),n]},col,e,e?0:.03)}
+ path(pts,rs,col,e=0){for(let i=1;i<pts.length;i++)this.limb(pts[i-1],pts[i],rs[i-1],rs[i],col,e)}
+ ring(c,R,r,col){this.grid(16,8,(u,v)=>{const a=u*6.2832,b=v*6.2832,n=[Math.cos(a)*Math.cos(b),Math.sin(a)*Math.cos(b),Math.sin(b)];
+  return[[c[0]+Math.cos(a)*R+n[0]*r,c[1]+Math.sin(a)*R+n[1]*r,c[2]+n[2]*r],n]},col,0,.02)}
+ box(c,h,col,e=0){for(let ax=0;ax<3;ax++)for(const s of[-1,1]){const n=[0,0,0];n[ax]=s;const a=(ax+1)%3,b=(ax+2)%3,q=(u,v)=>{const p=c.slice();p[ax]+=s*h[ax];p[a]+=u*h[a];p[b]+=v*h[b];return p};
+  for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])this.d.push(...q(u,v),...n,...col,e)}}
+ core(c,r){this.ball(c,r,[.85,.17,.12],.75);this.glows.push([c,r*2.6])}
+ mesh(){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.d),gl.STATIC_DRAW);return{b,n:this.d.length/10,glows:this.glows}}
+}
+let VP,EYE,RT,UP,TIME=0;
+let BLUEF=0,CUR=null;
+const RC=[1,.22,.15],BC=[.25,.55,1];
+function ecol(src,orig){if(!src)return orig;return src.t||src.id==='duke'?RC:BC}
+const bpush=o=>{if(!('src' in o))o.src=CUR;beams.push(o)};
+function beginSolid(){BLUEF=0;gl.useProgram(solid);gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.vp,false,VP);gl.uniform3fv(U.eye,EYE);gl.uniform1f(U.t,TIME);gl.uniform1f(U.fogK,1)}
+function draw(mesh,m,flash=0){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.b);const sz=[3,3,3,1],off=[0,12,24,36];
+ A.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,sz[i],gl.FLOAT,false,40,off[i])});
+ gl.uniformMatrix4fv(U.m,false,m);gl.uniform1f(U.blue,BLUEF);gl.uniform1f(U.flash,flash);gl.drawArrays(gl.TRIANGLES,0,mesh.n)}
+function beginGlow(){A.forEach(a=>gl.disableVertexAttribArray(a));gl.useProgram(glowP);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
+ gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(Q);gl.vertexAttribPointer(Q,2,gl.FLOAT,false,0,0);
+ gl.uniformMatrix4fv(G.vp,false,VP);gl.uniform3fv(G.rt,RT);gl.uniform3fv(G.up,UP)}
+function glow(p,s,r,g,b,a){gl.uniform3fv(G.pos,p);gl.uniform1f(G.s,s);gl.uniform4f(G.col,r,g,b,a);gl.drawArrays(gl.TRIANGLES,0,6)}
+// поворот частини навколо шарніра p
+function joint(p,rx=0,ry=0,rz=0,dz=0){const a=Math.cos(rx),b=Math.sin(rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(rz),f=Math.sin(rz);
+ const m=mmul(mmul(new Float32Array([e,f,0,0,-f,e,0,0,0,0,1,0,0,0,0,1]),new Float32Array([c,0,-d,0,0,1,0,0,d,0,c,0,0,0,0,1])),new Float32Array([1,0,0,0,0,a,b,0,0,-b,a,0,0,0,0,1]));
+ m[12]=p[0]-(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]);m[13]=p[1]-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]);m[14]=p[2]+dz-(m[2]*p[0]+m[6]*p[1]+m[10]*p[2]);return m}
+let FOV=1;
+function camera(eye,tgt,aspect,fov=1.05){FOV=fov;EYE=eye;const v=look(eye,tgt);RT=[v[0],v[4],v[8]];UP=[v[1],v[5],v[9]];VP=mmul(persp(fov,aspect,.5,900),v)}
+// ---------- анімовані юніти за фігурками. Вперед = +Z, вгору = Y ----------
+// кожен юніт = нерухомий корпус + рухомі частини зі своїм шарніром та анімацією [rx,ry,rz,dz]
+const CL=[.30,.30,.35],CD=[.17,.17,.21],CM=[.38,.20,.22],CT=[.14,.42,.42],CS=[.66,.58,.42],CE=[.34,.22,.42],RED=[.95,.18,.12];
+const MODELS={},BLADES={};
+const sin=Math.sin,abs=Math.abs;
+function build(){
+ const both=f=>{f(-1);f(1)};
+ let parts;
+ const part=(piv,anim,f,parent)=>{const c=new Clay();f(c);parts.push({mesh:c.mesh(),piv,anim,parent});return parts.length-1};
+ // справжня рука: наплічник, плече, лікоть, передпліччя та кисть/зброя
+ const arm=(s,S,E,W,r,col,up,low,end)=>{const i=part(S,up,c=>{c.ball(S,r*1.55,col);c.box([S[0]+s*r*.5,S[1]+r*1.05,S[2]],[r*1.4,r*.45,r*1.5],padCol);c.limb(S,E,r,r*.72,CL);c.ball(E,r*.95,CD)});
+  part(E,low,c=>{c.limb(E,W,r*.72,r*.55,CL);const mid=E.map((v,k)=>(v+W[k])/2);c.ball(mid,r*.95,col);if(end)end(c,W)},i);return i};
+ const hand=r=>(c,W)=>{c.ball(W,r*.75,CD);c.box([W[0],W[1]-r*.8,W[2]],[r*.75,r*.55,r*.4],col0);
+  for(let k=-1;k<=1;k++){const x=W[0]+k*r*.5;c.path([[x,W[1]-r*1.2,W[2]],[x,W[1]-r*2,W[2]+r*.25],[x,W[1]-r*2.3,W[2]+r*.8]],[r*.22,r*.19,r*.12],CD)}
+  c.path([[W[0]-r*.7,W[1]-r*.5,W[2]],[W[0]-r*1.1,W[1]-r*1.3,W[2]+r*.6]],[r*.24,r*.14],CD)};
+ const col0=[.24,.24,.3];let padCol=CT;
+ const body=f=>{parts=[];part([0,0,0],null,f)};
+ const done=id=>MODELS[id]={parts};
+
+ // Герцог (1 фото)
+ body(c=>{c.ball([0,.9,0],[1.15,1.35,.75],CL);c.ball([0,-.5,0],[.85,.6,.6],CM);c.ball([0,.9,.45],[.8,.85,.4],CD);c.core([0,.85,.82],.46)});
+ part([0,2.1,0],(u,t)=>[sin(t*1.3)*.07,sin(t*.8)*.3,0],c=>{c.ball([0,2.75,.1],.62,CL);c.ball([0,2.78,.62],[.36,.1,.12],RED,.8)});
+ both(s=>{
+  part([s*1.05,2.2,.1],(u,t)=>[-u.recoil*.2,0,0,sin(t*3+s)*.07-u.recoil*.3],c=>{c.core([s*1.1,2.55,.15],.34);c.ring([s*1.1,2.55,.28],.36,.09,CD)});
+  parts.dukeArm=parts.dukeArm||{};parts.dukeArm[s]=arm(s,[s*1.2,1.7,0],[s*1.85,.35,-.05],[s*1.95,-.95,.3],.4,CD,
+   (u,t)=>[sin(t*2+s)*.08-u.recoil*.2-u.melee*1.2-(s<0?u.shake*.7:0),0,s*(.05*sin(t*1.7)+.08+u.melee*.4)],(u,t)=>[-.2-u.melee*.9-u.recoil*.25+sin(t*2+s)*.06-(s<0?u.shake*.65:0),0,0],hand(.42));
+  part([s*.5,-.7,0],(u,t)=>[u.move*.55+sin(t*2.2+s*1.5)*(.08+u.move*.12),0,s*.03],c=>{c.path([[s*.5,-.7,0],[s*.65,-2.5,.15],[s*.65,-4.3,0]],[.55,.42,.34],CD);c.ball([s*.65,-2.5,.3],.34,CM)});
+  {// клешні за плечима, як на фігурці: рука зі спини та дві зімкнуті півдугою лапи
+   const J=[s*2.35,3.05,-.35],sw=(u,t)=>[u.claw*1.25,s*sin(t*1.6)*.12,s*(sin(t*2.2)*.08-u.claw*.15)];
+   const base=part([s*.8,1.9,-.5],sw,c=>{c.limb([s*.8,1.9,-.5],J,.42,.34,CL);c.ball(J,.46,CD)});
+   for(const k of[-1,1])part(J,(u,t)=>[0,0,s*k*(sin(t*3)*.12+u.claw*.35)],c=>{
+    if(k>0){c.path([J,[s*2.75,3.95,-.2],[s*3.55,4.15,0],[s*4.05,3.55,.25]],[.33,.28,.23,.07],CL);c.ball([s*3.55,4.15,0],.27,CM)}
+    else{c.path([J,[s*3.35,2.7,-.2],[s*4,2.55,0],[s*4.25,3.15,.25]],[.31,.26,.21,.07],CM);c.ball([s*4,2.55,0],.24,CD)}},base)}});
+ const dukeArm=parts.dukeArm;done('duke');MODELS.duke.arm=dukeArm;
+ both(s=>{const b=new Clay();b.path([[s*2.5,1.9,.1],[s*2.75,-1,.4],[s*2.55,-4.1,.6]],[.38,.32,.08],CM);
+  b.limb([s*2.72,1.3,.42],[s*2.82,-2.6,.75],.11,.06,RED,.85);b.glows.push([[s*2.77,-.6,.6],1.3]);BLADES['duke'+s]=b.mesh()});
+
+ // Страйдер (5 фото): чотири довгі гострі ноги, висока гармата зверху і друга збоку
+ body(c=>{c.ball([0,0,0],[.95,.85,1.15],CL);c.ball([0,-.45,0],[.7,.55,.8],CD);c.ball([0,.45,-.25],[.7,.55,.75],CD);c.ring([0,.05,1.05],.4,.1,CT);c.core([0,.05,1.08],.28)});
+ part([.25,.5,0],(u,t)=>[sin(t*1.4)*.06-u.recoil*.28,sin(t*.9)*.12,0],c=>{
+  c.path([[.25,.5,0],[.45,1.8,-.15],[.35,2.75,.1]],[.52,.36,.4],CL);c.ball([.45,1.8,-.15],.46,CT);
+  c.limb([.35,3,-.45],[.35,3,.95],.62,.5,CD);c.ball([.35,3.55,-.1],.34,CL);c.ring([.35,3,1.38],.3,.13,CS);c.core([.35,3,1.3],.2)});
+ part([-.75,.3,0],(u,t)=>[sin(t*1.8+2)*.07-u.recoil*.22,sin(t*1.1+1)*.1,0,-u.recoil*.35],c=>{
+  c.path([[-.6,.2,0],[-1.5,.7,0]],[.42,.36],CT);c.limb([-1.75,.9,-.5],[-1.75,.9,.85],.56,.46,CD);c.ball([-1.75,1.4,-.15],.3,CL);c.ring([-1.75,.9,1.25],.27,.12,CS);c.core([-1.75,.9,1.18],.18)});
+ for(const[s,z,ph]of[[-1,.75,0],[1,.75,3.14],[-1,-.75,3.14],[1,-.75,0]])
+  part([s*.65,-.3,z*.7],(u,t)=>[sin(t*3.4+ph)*(.1+u.move*.3)+u.move*.25,0,s*sin(t*1.7+ph)*.07],c=>{
+   c.path([[s*.65,-.3,z*.7],[s*1.75,-1,z*1.5]],[.4,.34],CL);c.ball([s*1.75,-1,z*1.5],.4,CT);
+   c.path([[s*1.75,-1,z*1.5],[s*2.05,-2.4,z*1.75],[s*1.8,-3.9,z*1.7]],[.46,.38,.05],CD)});
+ done('strider');
+
+ // Титан (6 фото)
+ body(c=>{c.ball([0,.15,.1],[.95,1,.6],CL);c.box([0,.55,.55],[.75,.42,.2],CD);c.ball([0,-.8,0],[.62,.45,.45],CD);c.core([.0,.25,.8],.38);
+  // реактивний ранець
+  c.box([0,.25,-.72],[.62,.78,.27],col0);c.box([0,.55,-1.02],[.38,.28,.08],CT);c.box([0,.05,-1.02],[.12,.5,.06],RED,.8);
+  both(s=>{c.limb([s*.78,.85,-.95],[s*.78,-.45,-.95],.31,.31,CD);c.ball([s*.78,1.18,-.95],.2,CT);c.ring([s*.78,.45,-.95],.02,.34,CT);
+   c.limb([s*.78,-.65,-.95],[s*.78,-1.08,-1.0],.2,.34,[.55,.55,.6]);c.box([s*1.25,.35,-.98],[.2,.09,.07],col0);c.box([s*1.55,.1,-1],[.14,.55,.05],CT)})});
+ part([.0,1,.2],(u,t)=>[sin(t*1.5)*.08,sin(t*.7)*.35,0],c=>{c.limb([0,1,.2],[0,1.35,.35],.2,.2,CD);c.ball([0,1.55,.4],.42,CL);c.ball([0,1.6,.76],[.28,.08,.1],RED,.8)});
+ both(s=>{
+  part([s*.65,.9,0],(u,t)=>[sin(t*1.8+s)*.08+u.melee*1.5,0,s*u.melee*.25],c=>{c.limb([s*.65,.9,0],[s*1,1.95,.05],.3,.22,CL);c.ball([s*1,1.95,.05],.3,CT);c.limb([s*1,1.95,.05],[s*1.15,2.9,.35],.22,.26,CL);c.ball([s*1.15,2.9,.35],.32,CD)});
+  for(const k of[-1,1])part([s*1.15,2.9,.35],(u,t)=>[sin(t*1.8+s)*.08+u.melee*1.5,0,s*u.melee*.25+k*(.12+sin(t*3)*.14-u.melee*.35)],c=>
+   c.path([[s*1.15,2.9,.35],[s*1.15+k*.7,3.25,.5],[s*1.15+k*.6,4,.65]],[.34,.27,.08],CD));
+  {const S=[s*1.15,.6,0],E=[s*1.75,-.45,0],W=[s*1.95,-1.7,.35];
+   const up=part(S,(u,t)=>[sin(t*2.1+s)*.07*(1-u.aim)-u.aim*.35,0,s*sin(t*1.3)*.04*(1-u.aim),-u.recoil*.2],c=>{c.ball(S,.55,CD);c.box([s*1.32,1.05,0],[.48,.14,.52],CT);c.limb(S,E,.4,.3,CL);c.ball(E,.32,CD)});
+   part(E,(u,t)=>[-u.aim*1+u.recoil*.12,0,0],c=>{c.limb(E,W,.34,.25,CL);c.limb([s*1.79,-.7,.07],[s*1.9,-1.4,.27],.4,.34,CD);hand(.4)(c,W);
+    // пушка закріплена збоку на передпліччі
+    c.limb([s*2.4,-.55,.1],[s*2.5,-1.9,.55],.3,.26,CD);c.box([s*2.17,-1.1,.25],[.12,.3,.18],CT);c.ring([s*2.52,-2.06,.6],.001,.2,CS);c.core([s*2.52,-2.12,.62],.13)},up)}
+  part([s*.45,-.9,0],(u,t)=>[u.move*.5+sin(t*2.4+s*1.6)*(.09+u.move*.12),0,0],c=>{c.limb([s*.45,-.9,0],[s*.65,-1.8,.2],.34,.26,CL);c.ball([s*.65,-1.8,.2],.3,CT);c.limb([s*.65,-1.8,.2],[s*.7,-2.6,.3],.27,.22,CD);c.box([s*.7,-2.75,.45],[.28,.14,.42],col0)})});
+ done('klesh');
+
+ // Великий деструктор (бос глави 3): важка броня, роги, плечові гармати, широкі леза
+ {const AR=[.3,.1,.14];
+  body(c=>{c.ball([0,.1,0],[.95,1.25,.62],CE);c.box([0,.6,.45],[.75,.5,.25],CD);c.ball([0,.1,.5],[.55,.6,.3],CS);c.core([0,.45,.72],.34);c.ring([0,.45,.7],.5,.1,RED);c.path([[-.5,1.2,-.2],[0,1.5,-.5],[.5,1.2,-.2]],[.2,.28,.2],CD)});
+  part([0,1.3,0],(u,t)=>[sin(t*2)*.08,sin(t*1.2)*.35,0],c=>{c.ball([0,1.95,.05],.66,CD);c.ball([0,2,.58],[.4,.1,.12],RED,.9);for(const x of[-1,1])c.path([[x*.35,2.35,0],[x*.7,2.9,-.1],[x*.5,3.4,.1]],[.14,.1,.02],CS)});
+  both(s=>{
+   part([s*1.2,1.1,0],(u,t)=>[-u.recoil*.2,0,0],c=>{c.box([s*1.3,1.3,0],[.7,.3,.6],AR);c.limb([s*1.3,1.6,.2],[s*1.3,1.6,1.9],.34,.28,CD);c.ring([s*1.3,1.6,2],.001,.2,CS);c.core([s*1.3,1.6,2.05],.16)});
+   arm(s,[s*.95,.9,0],[s*1.55,-.1,0],[s*1.8,-1.1,.35],.32,CE,
+    (u,t)=>[sin(t*2.6+s)*.12-u.melee*1.3*(s>0?1:.7),0,s*(.08+u.melee*.35)],(u,t)=>[-.25-u.melee*.8,0,0],
+    (c,W)=>{hand(.36)(c,W);c.path([[s*2.05,-.2,.4],[s*2.15,-2.2,.7],[s*2.05,-4.4,1.1]],[.4,.34,.05],CD);c.limb([s*2.25,-.5,.5],[s*2.2,-3.7,.95],.1,.05,RED,.85)});
+   part([s*.45,-1,0],(u,t)=>[u.move*.5+sin(t*2.8+s*1.7)*.16,0,0],c=>{c.path([[s*.45,-1,0],[s*.75,-2,.05],[s*.85,-3.6,0]],[.5,.52,.1],CE);c.box([s*.85,-3.7,.3],[.5,.2,.7],CD)})});
+  done('bd');}
+ // Деструктори: з мечами (2 фото) і з пушками (3 фото)
+ for(const gun of[false,true]){
+  body(c=>{c.ball([0,0,0],[.55,.95,.42],CE);c.ball([0,.1,.28],[.38,.42,.2],CS);c.core([0,.55,.46],.2)});
+  part([0,1,0],(u,t)=>[sin(t*2)*.1,sin(t*1.2)*.4,0],c=>{c.ball([0,1.38,.05],.48,CD);c.ball([0,1.42,.46],[.27,.08,.09],RED,.85)});
+  both(s=>{
+   if(!gun)arm(s,[s*.65,.7,0],[s*1.1,-.05,0],[s*1.3,-.75,.3],.2,CE,
+    (u,t)=>[sin(t*3+s)*.15-u.melee*1.3*(s>0?1:.7),0,s*(.08+u.melee*.35)],(u,t)=>[-.25-u.melee*.8,0,0],
+    (c,W)=>{hand(.24)(c,W);c.path([[s*1.5,-.1,.35],[s*1.55,-1.2,.55],[s*1.5,-2.4,.95]],[.2,.18,.04],CD);c.limb([s*1.68,-.4,.45],[s*1.66,-1.9,.82],.08,.04,RED,.85);c.limb([W[0],W[1]-.2,W[2]],[s*1.55,-1,.55],.1,.1,CS)});
+   else arm(s,[s*.65,.7,0],[s*1.15,0,-.15],[s*1.35,0,.55],.2,CE,
+    (u,t)=>[sin(t*2.5+s)*.07-u.recoil*.2,0,0,-u.recoil*.3],(u,t)=>[-u.recoil*.25,0,0],
+    (c,W)=>{c.limb([s*1.38,0,.3],[s*1.4,0,1.45],.42,.31,CD);c.box([s*1.4,.4,.7],[.14,.12,.4],CE);c.ring([s*1.4,-.03,1.72],.001,.2,CS);c.core([s*1.4,-.03,1.76],.13)});
+   part([s*.3,-.8,0],(u,t)=>[u.move*.6+sin(t*3.2+s*1.7)*.18,0,0],c=>c.path([[s*.3,-.8,0],[s*.55,-1.5,.05],[s*.65,-2.7,0]],[.34,.36,.08],CE))});
+  done(gun?'d2':'d1')}
+
+ for(const inf of[false,true]){const CE=inf?[.12,.46,.3]:[.34,.22,.42],CT=inf?[.3,.85,.4]:[.14,.42,.42],RED=inf?[.3,1,.45]:[.95,.18,.12];
+ // Облівіліатор (4 фото): великий, з головою та руками, пушки на руках
+ body(c=>{c.ball([0,-.2,0],[1.5,1,.95],CD);c.ball([0,.15,0],[1.05,.8,.8],CE);c.core([0,-.1,1.0],.34);c.ball([0,-1.15,0],[.8,.5,.55],CE)});
+ part([0,.8,.3],(u,t)=>[sin(t*1.7)*.08,sin(t*.8)*.4,0],c=>{c.limb([0,.7,.25],[0,1.2,.45],.28,.28,CD);c.ball([0,1.6,.5],[.7,.6,.6],CE);c.box([0,1.68,1.06],[.44,.11,.06],RED,.85);c.box([0,1.25,.95],[.3,.1,.1],CD);both(s=>c.path([[s*.5,1.9,.4],[s*.9,2.5,.2]],[.16,.04],CD));c.glows.push([[0,1.68,1.15],1.1])});
+ part([0,-.2,-.5],(u,t)=>[sin(t*2)*.1,sin(t*1.6)*.35,0],c=>{c.limb([0,-.2,-.4],[0,-.1,-3.3],.55,.1,CT);c.ball([0,-.15,-1.4],.58,CD)});
+ both(s=>{
+  part([s*.9,.4,-.2],(u,t)=>[sin(t*1.5+s)*.12,0,s*sin(t*1.1)*.08],c=>{c.path([[s*.9,.4,-.2],[s*1.15,1.8,-.3],[s*1.1,2.8,0]],[.4,.26,.28],CD);c.ball([s*1.15,1.8,-.3],.36,CE);for(const k of[-1,1])c.path([[s*1.1,2.8,0],[s*1.1+k*.65,3.2,.3]],[.28,.08],CD)});
+  part([s*1.55,.65,.5],(u,t)=>[-u.recoil*.2,sin(t*1.3+s)*.14,0,-u.recoil*.3],c=>{c.ring([s*1.55,.65,.7],.34,.16,CE);c.core([s*1.55,.65,.68],.17)});
+  arm(s,[s*1.6,0,0],[s*2.65,-.8,-.2],[s*2.85,-1.2,.5],.42,CE,(u,t)=>[sin(t*1.8+s)*.06-u.recoil*.12,0,s*.04*sin(t*1.4)],(u,t)=>[-u.recoil*.16,0,0,-u.recoil*.4],
+   (c,W)=>{c.limb([s*2.85,-1.2,0],[s*2.9,-1.2,2.1],.65,.5,CD);c.box([s*2.9,-.55,.8],[.25,.2,.65],CE);c.ring([s*2.9,-1.2,2.55],.001,.34,CS);c.core([s*2.9,-1.2,2.62],.22)});
+  part([s*.55,-1.2,0],(u,t)=>[sin(t*2.2+s*1.4)*.14,0,0],c=>{c.limb([s*.55,-1.2,0],[s*.9,-2.1,.1],.38,.3,CE);c.ball([s*.9,-2.1,.1],.32,CD);c.limb([s*.9,-2.1,.1],[s*.95,-3.1,-.1],.3,.07,CD)})});
+ done(inf?'iobl':'obl')}
+
+ const AMB=[1,.72,.18],GD=[.78,.6,.2],BK=[.09,.09,.12],ST=[.3,.31,.37],DR=[.42,.04,.06],SC=[.55,.02,.05],NRG=[1,.16,.12];
+ // вбудований у броню екран із червоним енергетичним розрядом
+ const screen=(c,p,w,h)=>{const[x,y,z]=p;c.box([x,y,z],[w+.12,h+.12,.1],ST);c.box([x,y,z+.09],[w,h,.04],SC,.75);
+  c.path([[x+w*.15,y+h*.8,z+.17],[x-w*.35,y+h*.05,z+.17],[x+w*.2,y+h*.05,z+.17],[x-w*.2,y-h*.8,z+.17]],[.06,.07,.07,.02],[1,.55,.45],.95);c.glows.push([[x,y,z+.3],Math.max(w,h)*1.7])};
+ padCol=BK;
+ // Телегром: броньований гігант з екранами на тілі та червоною енергією
+ body(c=>{c.box([0,.95,0],[1.25,.5,.65],BK);c.box([0,.25,0],[.85,.35,.52],ST);c.box([0,-.35,0],[.55,.3,.4],BK);c.box([0,-.8,0],[.8,.22,.52],DR);
+  screen(c,[0,.8,.68],.62,.45);screen(c,[0,-.2,.48],.24,.2);
+  both(s=>{c.path([[s*1.2,1.4,.4],[s*.75,.35,.62],[s*.25,.05,.6]],[.17,.13,.08],DR);c.limb([s*.8,1.2,-.7],[s*1.7,2.9,-1.2],.24,.05,DR);c.limb([s*.9,.7,-.75],[s*2.4,1.4,-1.35],.2,.04,NRG,.8);
+   c.limb([s*.55,.9,-.9],[s*.55,-.5,-1.05],.34,.42,ST);c.core([s*.55,-.55,-1.05],.2)});
+  screen(c,[0,.9,-.95],.28,.35)});
+ part([0,1.5,0],(u,t)=>[sin(t*1.2)*.05,sin(t*.7)*.3,0],c=>{c.limb([0,1.4,0],[0,1.9,0],.26,.26,ST);c.ball([0,2.25,0],[.56,.6,.58],BK);c.box([0,2.3,.53],[.4,.08,.08],NRG,.9);c.box([0,1.98,.42],[.28,.17,.16],ST);
+  c.path([[0,2.75,.45],[0,3.15,0],[0,2.9,-.75]],[.1,.17,.03],NRG,.8);both(s=>{c.path([[s*.48,2.35,0],[s*.85,2.75,-.15],[s*.9,3.35,-.4]],[.2,.13,.03],DR)});c.glows.push([[0,2.3,.7],1.2])});
+ both(s=>{
+  arm(s,[s*1.75,1.15,0],[s*2.35,0,-.05],[s*2.45,-1.1,.35],.48,DR,(u,t)=>[sin(t*1.9+s)*.05-u.recoil*.25-(s>0?u.melee*1.5:0),0,s*(.1+(s>0?u.melee*.5:0))],(u,t)=>[-.25-u.aim*.9-(s>0?u.melee*.7:0),0,0],
+   (c,W)=>{hand(.42)(c,W);
+    // здвоєна надпотужна пушка
+    const x=s*3.02;for(const dy of[.2,-.35]){c.limb([x,dy,-.4],[x,dy-.75,1.25],.31,.27,BK);c.ring([x,dy-.82,1.46],.001,.2,ST);c.core([x,dy-.85,1.52],.14)}
+    c.box([s*2.72,-.35,.35],[.14,.42,.4],ST);screen(c,[s*2.6,-.55,.9],.2,.22);
+    if(s>0){c.box([W[0],W[1]-1,W[2]+.25],[.55,.1,.18],DR);c.limb([W[0],W[1]-1.15,W[2]+.3],[W[0],W[1]-4.2,W[2]+1.05],.26,.03,NRG,.9);c.limb([W[0],W[1]-1.15,W[2]+.3],[W[0],W[1]-3.4,W[2]+.85],.1,.05,[1,.7,.6],1)}
+    else{const x0=W[0]-.45,y0=W[1]-.2,z=W[2]+.55;c.box([x0,y0,z],[.55,1.2,.09],BK);c.box([x0,y0+1.3,z],[.8,.14,.12],DR);c.box([x0,y0-1.3,z],[.35,.14,.12],DR);screen(c,[x0,y0,z+.1],.36,.75)}});
+  part([s*.55,-.95,0],(u,t)=>[u.move*.5+sin(t*2+s*1.5)*(.05+u.move*.08),0,s*.03],c=>{c.limb([s*.55,-.95,0],[s*.8,-2.4,.15],.5,.4,ST);c.box([s*.8,-2.4,.45],[.36,.4,.24],DR);c.limb([s*.8,-2.4,.15],[s*.85,-3.9,0],.44,.36,BK);screen(c,[s*.84,-3.15,.4],.22,.34);c.box([s*.85,-4.15,.2],[.5,.24,.75],DR)})});
+ both(s=>part([s*1.95,1.8,0],(u,t)=>[-u.recoil*.12,0,0,sin(t*40)*(u.boomT||0)*.16],c=>{const x=s*2.15;
+   c.box([x,2.35,0],[.55,.72,.45],BK);c.box([x,3.12,0],[.6,.07,.5],DR);
+   for(const[y,r]of[[2.65,.2],[2.05,.34]]){c.ring([x,y,.5],r,.07,ST);c.core([x,y,.48],r*.55)}}));
+ done('tv');
+ padCol=CT;
+ // літаючий екран із червоною енергією
+ body(c=>{screen(c,[0,0,0],.85,.58);c.box([0,0,-.2],[.7,.45,.14],BK);both(s=>c.limb([s*1,0,0],[s*1.8,.5,-.3],.16,.03,NRG,.85))});
+ done('drone');
+
+ // Імператор: на 20% більший за Герцога
+ padCol=[.72,.55,.18];
+ {const G=[.82,.62,.2],B=[.08,.08,.12],C=[.5,.05,.08],S=[.34,.35,.43],E=[1,.2,.12];
+ body(c=>{c.box([0,1.75,0],[1.25,.55,.7],B);c.box([0,1.0,0],[.85,.4,.56],S);c.box([0,.3,0],[.55,.35,.42],B);c.box([0,-.35,0],[.85,.3,.55],C);c.box([0,-.35,.58],[.22,.34,.08],G);
+  both(s=>{c.box([s*.68,1.75,.68],[.46,.4,.12],C);c.path([[s*1.2,2.3,.7],[s*.55,1.2,.82],[s*.12,.75,.62]],[.1,.12,.05],G);c.path([[s*.85,-.5,.1],[s*1.15,-1.5,-.1],[s*1.05,-2.4,-.3]],[.34,.24,.04],C);
+   c.limb([s*.6,1.7,-.85],[s*.6,.2,-1.1],.36,.46,S);c.core([s*.6,.15,-1.1],.22);c.path([[s*.4,.9,-.75],[s*1,-1.2,-1.35],[s*1.25,-3,-1.6]],[.4,.45,.06],C)});
+  c.ring([0,1.55,.82],.52,.13,G);c.core([0,1.55,.84],.4)});
+ parts.empHead=part([0,2.4,0],(u,t)=>[sin(t*1.2)*.05,sin(t*.7)*.28,0],c=>{c.limb([0,2.3,0],[0,2.8,0],.24,.24,S);c.ball([0,3.1,0],[.55,.6,.56],B);c.box([0,2.82,.4],[.3,.18,.18],S);
+  both(s=>{c.core([s*.22,3.15,.52],.12);c.path([[s*.45,3.3,.1],[s*.95,3.75,0],[s*.9,4.45,-.2]],[.17,.12,.03],G)});c.path([[0,3.5,.45],[0,4.2,.1],[0,3.8,-.7]],[.09,.2,.03],C)});
+ both(s=>{
+  // плечові гармати захоплення
+  part([s*1.9,2.45,0],(u,t)=>[-u.recoil*.15,s*sin(t*.9)*.08,0,-u.recoil*.3],c=>{c.box([s*2.05,2.8,-.1],[.52,.38,.6],C);c.limb([s*2.05,3.05,-.5],[s*2.05,3.05,1.45],.38,.3,B);c.ring([s*2.05,3.05,1.65],.34,.09,G);c.ring([s*2.05,3.05,1.2],.4,.07,G);c.core([s*2.05,3.05,1.68],.2)});
+  (parts.empArm=parts.empArm||{})[s]=arm(s,[s*1.75,1.9,0],[s*2.4,.65,-.05],[s*2.5,-.5,.35],.48,C,(u,t)=>[sin(t*1.9+s)*.05-u.recoil*.2-(s>0?u.melee*1.5:u.shake*.7),0,s*(.1+(s>0?u.melee*.5:0)-(s<0?u.shake*.08:0))],(u,t)=>[-.2-(s>0?u.melee*.7:u.shake*.65),0,0],
+   (c,W)=>{hand(.44)(c,W);c.box([s*2.7,0,.3],[.18,.5,.3],G);
+    });
+  // великі клешні за спиною: рука зі спини та два зімкнуті леза-півдуги, більші й міцніші за Герцогові
+  {const F=1.35,Q=p=>[p[0]*F,p[1]*F,p[2]*F],Jn=Q([s*2.35,3.05,-.35]),o=Q([s*.8,1.9,-.5]);
+   const base=part(o,(u,t)=>[u.claw*1.25,s*sin(t*1.6)*.12,s*(sin(t*2.2)*.08-u.claw*.15)],c=>{c.limb(o,Jn,.58,.46,B);c.ball(Jn,.62,G);c.ring(Jn,.7,.1,C)});(parts.empClaw=parts.empClaw||[]).push(base);
+   for(const k of[-1,1])(parts.empClaw=parts.empClaw||[]).push(part(Jn,(u,t)=>[0,0,s*k*(sin(t*3)*.12+u.claw*.4)],c=>{
+    if(k>0){c.path([Jn,Q([s*2.75,3.95,-.2]),Q([s*3.55,4.15,0]),Q([s*4.05,3.55,.25])],[.46,.4,.32,.08],C);c.limb(Q([s*3.6,4.1,0]),Q([s*4.0,3.6,.25]),.1,.04,E,.85)}
+    else{c.path([Jn,Q([s*3.35,2.7,-.2]),Q([s*4,2.55,0]),Q([s*4.25,3.15,.25])],[.42,.36,.3,.08],C);c.path([Jn,Q([s*3.1,3.5,-.5]),Q([s*3.9,3.9,-.4]),Q([s*4.4,3.7,-.1])],[.36,.3,.24,.06],B);c.core(Q([s*3.75,3.4,.05]),.34);c.ring(Q([s*3.75,3.4,.05]),.5,.07,E);c.limb(Q([s*3.95,2.6,0]),Q([s*4.2,3.1,.25]),.1,.04,E,.85)}},base))}
+  (parts.empLeg=parts.empLeg||{})[s]=part([s*.55,-.6,0],(u,t)=>[u.move*.5+sin(t*2+s*1.5)*(.05+u.move*.08),0,s*.03],c=>{c.limb([s*.55,-.6,0],[s*.8,-2.2,.15],.52,.4,S);c.box([s*.8,-2.2,.45],[.34,.45,.22],G);c.limb([s*.8,-2.2,.15],[s*.85,-4,0],.45,.36,B);c.box([s*.85,-3.2,.35],[.28,.6,.14],C);c.core([s*.85,-2.2,.7],.13);c.box([s*.85,-4.25,.2],[.5,.25,.78],C)})});
+ const empArm=parts.empArm;done('emp');MODELS.emp.arm=empArm;MODELS.emp.claw=parts.empClaw;MODELS.emp.head=parts.empHead;MODELS.emp.leg=parts.empLeg;
+ for(const s of[1]){const b=new Clay(),x=s*2.5,z=.4,Hc=[.82,.62,.2],Ec=[1,.25,.15],Wc=[1,.95,.85];b.limb([x,.4,z],[x,-1.1,z],.2,.2,[.1,.1,.14]);b.box([x,-1.2,z],[.12,.1,.55],Hc);b.limb([x,-1.4,z],[x,-10,z],.3,.26,Ec,.95);b.limb([x,-10,z],[x,-11.8,z],.26,.03,Ec,.95);b.limb([x,-1.4,z],[x,-10.5,z],.13,.1,Wc,1);b.glows.push([[x,-3.5,z],2.2],[[x,-6.5,z],2.6],[[x,-9.5,z],2.2]);BLADES['emp'+s]=b.mesh()}}
+ padCol=CT;
+
+ // Новобранець (нові фото): кругла голова, товсті ноги, світлі плями на пузі
+ {const K=[.16,.15,.17],P2=[.22,.17,.22],TAN=[.62,.56,.42];
+ body(c=>{c.ball([0,.55,0],[.68,.8,.45],K);c.ball([0,-.25,.08],[.62,.65,.46],K);c.ball([.14,-.15,.43],[.3,.38,.12],TAN);c.ball([-.2,-.5,.4],[.17,.2,.1],TAN);c.ball([0,.65,.4],.24,P2);c.core([0,.65,.62],.1);c.box([0,1.2,0],[.55,.14,.3],P2)});
+ part([0,1.3,0],(u,t)=>[sin(t*1.4)*.06,sin(t*.8)*.3,0],c=>{c.ball([0,1.85,0],[.55,.55,.52],K);c.ball([-.22,2.15,.28],[.18,.12,.14],[.3,.55,.6]);c.box([0,1.85,.5],[.26,.06,.05],RED,.8)});
+ padCol=P2;const A={};
+ both(s=>{A[s]=arm(s,[s*.85,1,0],[s*1.15,.05,0],[s*1.25,-.8,.2],.27,P2,(u,t)=>[sin(t*2+s)*.07-u.recoil*.3-u.melee*1.3,0,s*(.07+u.melee*.3)],(u,t)=>[-.15-u.recoil*.8-u.melee*.6,0,0],(c,W)=>hand(.26)(c,W));
+  part([s*.38,-.75,0],(u,t)=>[u.move*.55+sin(t*2.4+s*1.6)*(.07+u.move*.12),0,s*.04],c=>{c.path([[s*.38,-.75,0],[s*.5,-1.75,.1],[s*.55,-2.75,0]],[.4,.38,.28],K);c.ball([s*.45,-1.3,.34],[.13,.24,.08],TAN)})});
+ done('rookie');MODELS.rookie.arm=A;padCol=CT;
+ both(s=>{let b=new Clay();b.path([[s*1.55,.2,.15],[s*1.95,-1,.5],[s*1.85,-2.2,1],[s*1.35,-3,1.5]],[.32,.3,.22,.05],P2);b.limb([s*2.05,-.7,.55],[s*1.7,-2.4,1.25],.1,.05,RED,.85);b.box([s*1.38,-.9,.35],[.2,.12,.14],K);b.glows.push([[s*1.9,-1.5,.9],1]);BLADES['rs'+s]=b.mesh();
+  b=new Clay();b.limb([s*1.62,.35,-.1],[s*1.7,-1.9,.75],.48,.45,P2);b.ball([s*1.62,.35,-.1],.46,P2);b.ring([s*1.7,-1.95,.78],.28,.1,K);b.core([s*1.7,-2.15,.85],.2);BLADES['rg'+s]=b.mesh()})}
+ // Боси: Герцогиня та Juggernaut
+ {const K=[.12,.07,.12],PU=[.46,.08,.3],GO=[.85,.65,.25],ST=[.34,.34,.42];padCol=GO;
+ const BK=[.05,.04,.08],CR=[.62,.02,.16],SV=[.78,.76,.86],HOT=[1,.12,.3];padCol=CR;
+ body(c=>{c.limb([0,.55,0],[0,1.55,0],.28,.82,BK);c.box([0,1.7,0],[.95,.2,.42],SV);c.ball([0,.25,0],[.3,.45,.28],SV);c.ball([0,-.35,0],[.62,.35,.45],BK);c.core([0,1.15,.7],.27);
+  both(s=>{c.path([[s*.85,1.75,.35],[s*.4,1.1,.65],[s*.05,.4,.4]],[.15,.12,.04],CR);c.path([[s*.9,1.8,0],[s*1.7,2.75,-.3],[s*1.55,3.5,-.5]],[.28,.16,.02],SV)});
+  // ореол з голок за спиною
+  for(let i=0;i<=10;i++){const a=i*.314,x=Math.cos(a),y=Math.sin(a);c.path([[x*1.2,2.2+y*1.2,-.8],[x*(i%2?2.4:3.2),2.2+y*(i%2?2.4:3.2),-1]],[.14,.01],i%2?CR:SV);c.ball([x*1.2,2.2+y*1.2,-.8],.16,HOT,.9)}});
+ // крила-леза
+ both(s=>part([s*.6,1.4,-.7],(u,t)=>[sin(t*1.5)*.05,s*(.15+sin(t*2.2)*.22),s*sin(t*1.7)*.08],c=>{for(let k=0;k<4;k++){const e=[s*(4.6-k*.55),2.9-k*1.35,-1.5];c.path([[s*.6,1.4,-.7],[s*(2.2-k*.2),2.4-k*.7,-1.2],e],[.16,.24,.01],k%2?BK:CR);c.limb([s*(2.2-k*.2),2.4-k*.7,-1.1],e,.07,.01,HOT,.9)}c.glows.push([[s*3,1.2,-1.3],1.4])}));
+ // поділ із летючих лез замість ніг
+ for(let k=0;k<8;k++){const a=k*.785,x=Math.sin(a),z=Math.cos(a);part([x*.45,-.4,z*.3],(u,t)=>[z*(sin(t*2+k)*.12+u.move*.3),0,-x*sin(t*2+k)*.12],c=>{c.path([[x*.45,-.4,z*.3],[x*1.25,-2,z*.9],[x*.75,-4.2+(k%2)*.8,z*.55]],[.2,.3,.01],k%2?CR:BK);c.ball([x*1.25,-2,z*.9],.1,HOT,.9)})}
+ part([0,1.9,0],(u,t)=>[sin(t*1.3)*.07,sin(t*.8)*.3,0],c=>{c.limb([0,1.8,0],[0,2.4,0],.14,.14,SV);c.ball([0,2.75,.05],[.42,.55,.45],SV);c.path([[0,3.1,.4],[0,2.35,.5]],[.2,.02],BK);both(s=>{c.box([s*.19,2.82,.47],[.14,.04,.05],HOT,.95);c.path([[s*.3,3.1,0],[s*.95,3.6,-.2],[s*.8,4.6,-.4]],[.19,.12,.01],BK)});c.path([[0,3.2,.25],[0,4.3,0],[0,4.7,-.6]],[.16,.09,.01],CR)});
+ const A={};both(s=>{A[s]=arm(s,[s*1.1,1.65,0],[s*1.75,.4,-.05],[s*1.9,-.85,.3],.24,BK,(u,t)=>[sin(t*2+s)*.08-u.recoil*.2-u.melee*1.3,0,s*(.14+u.melee*.4)],(u,t)=>[-.2-u.melee*.8,0,0],hand(.3))});
+ done('duch');MODELS.duch.arm=A;
+ const J=[.28,.3,.34],JD=[.1,.1,.12],OR=[.95,.5,.1];padCol=OR;
+ body(c=>{c.box([0,1.1,0],[1.45,.9,.8],J);c.box([0,.05,0],[.8,.35,.55],JD);c.box([0,-.55,0],[1,.35,.65],J);c.core([0,1.15,.9],.46);c.ring([0,1.15,.85],.62,.14,JD);
+  both(s=>{c.box([s*.9,1.7,.7],[.4,.2,.16],OR);c.limb([s*.7,1.4,-.95],[s*.7,0,-1.15],.36,.46,JD);c.core([s*.7,-.05,-1.15],.22)});
+  // важка пушка на спині
+  c.limb([0,2.1,-.8],[0,2.7,1.7],.62,.5,JD);c.ring([0,2.74,1.9],.52,.14,OR);c.core([0,2.75,1.92],.3)});
+ part([0,1.9,.3],(u,t)=>[0,sin(t*.9)*.3,0],c=>{c.ball([0,2.1,.75],[.5,.42,.45],JD);c.box([0,2.15,1.2],[.34,.07,.06],RED,.9)});
+ both(s=>{part([s*1.7,1.5,0],(u,t)=>[sin(t*1.8+s)*.07-u.recoil*.2-u.melee*1.2,0,s*(.1+u.melee*.3)],c=>{c.ball([s*1.8,1.55,0],.75,J);c.box([s*1.8,2.2,0],[.65,.18,.7],OR);c.limb([s*1.9,1.4,0],[s*2.4,.2,0],.42,.36,JD)});
+  part([s*.65,-.8,0],(u,t)=>[u.move*.5+sin(t*2+s*1.5)*(.05+u.move*.1),0,s*.03],c=>{c.limb([s*.65,-.8,0],[s*.95,-2.3,.15],.6,.46,J);c.box([s*.95,-2.3,.5],[.4,.42,.24],OR);c.limb([s*.95,-2.3,.15],[s*1,-3.8,0],.5,.44,JD);c.box([s*1,-4.05,.25],[.62,.28,.9],J)});
+  // передпліччя з мечем, що вміє відділятись
+  const b=new Clay();b.limb([s*2.4,.2,0],[s*2.65,-1.3,.5],.55,.5,J);b.ball([s*2.68,-1.5,.58],.58,JD);b.path([[s*2.95,-.5,.4],[s*3.15,-2.3,1.2],[s*2.9,-4.1,2.1]],[.34,.26,.04],JD);b.limb([s*3.2,-1,.65],[s*3.05,-3.5,1.85],.12,.05,RED,.85);b.glows.push([[s*3.1,-2.3,1.3],1.1]);BLADES['ja'+s]=b.mesh()});
+ done('jug');
+ // літаючий лазер і корабель-носій (довгий, не тарілка)
+ body(c=>{c.ball([0,0,0],[.7,.55,.9],K);c.ring([0,0,.8],.34,.1,GO);c.core([0,0,.9],.3);both(s=>c.path([[s*.6,0,0],[s*1.7,.4,-.7]],[.25,.03],PU))});done('lz');
+ body(c=>{c.box([0,0,0],[9,5,34],K);c.box([0,6,-12],[5,3,9],PU);c.limb([0,0,34],[0,-1,52],9,1,K);c.box([0,-5.4,6],[5,.6,12],RED,.7);
+  both(s=>{c.box([s*15,-1,-14],[7,2,13],PU);c.limb([s*7,0,-34],[s*7,0,-42],3,4,ST);c.core([s*7,0,-43],2.6);for(let k=0;k<7;k++)c.box([s*9.2,1,-24+k*8],[.3,.8,1.6],[1,.75,.35],.8)})});done('carrier');
+ padCol=CT;}
+ {const D=[.09,.08,.15],V1=[.34,.12,.55],S=[.55,.55,.66],N=[.75,.3,1];
+ body(c=>{c.limb([0,-.3,0],[0,1.6,0],.5,1.25,D);c.box([0,1.7,0],[1.3,.35,.6],V1);c.core([0,1.15,1],.4);c.ring([0,1.15,.95],.55,.12,S);
+  for(let i=0;i<14;i++){const a=i*.449;c.ball([Math.cos(a)*2.3,2.3+Math.sin(a)*2.3,-.9],.2,i%2?N:S,.7)}});
+ part([0,2,0],(u,t)=>[0,sin(t*.5)*.3,0],c=>{c.ball([0,2.7,0],[.55,.75,.55],S);c.box([0,2.75,.52],[.4,.08,.08],N,.95);for(const s of[-1,1])c.path([[s*.4,3,0],[s*1,4,-.2],[s*.7,4.8,-.2]],[.2,.12,.02],V1)});
+ both(s=>{part([s*1.6,1.7,0],(u,t)=>[sin(t+s)*.1-u.recoil*.4,0,s*(.15+sin(t*.8)*.06)],c=>{c.ball([s*1.8,1.8,0],.7,V1);c.limb([s*1.9,1.6,0],[s*2.5,0,.2],.4,.55,D);c.limb([s*2.5,0,.2],[s*2.7,-2,.8],.6,.3,S);c.core([s*2.72,-2.2,.85],.28)});
+  part([s*.5,-.2,0],(u,t)=>[sin(t*1.3+s)*.08,0,s*.05],c=>c.path([[s*.5,-.2,0],[s*1,-2,0],[s*.8,-4.2,-.3]],[.5,.34,.03],D))});
+ done('ast');}
+ // Командир
+ body(c=>{c.ball([0,.35,0],[.72,.95,.48],CT);c.box([0,.6,.45],[.42,.3,.08],CD);c.core([0,.55,.58],.16);c.ball([0,-.55,0],[.52,.38,.38],CD);c.box([0,-.35,.3],[.5,.09,.1],GD);
+  c.box([0,-.15,-.55],[.66,1.2,.07],[.45,.1,.1]);c.path([[.4,1,-.45],[.55,3.1,-.6]],[.07,.04],CD);c.ball([.55,3.1,-.6],.13,RED,.85);c.glows.push([[.55,3.1,-.6],.9])});
+ part([0,1.2,0],(u,t)=>[sin(t*1.4)*.05,sin(t*.8)*.35,0],c=>{c.ball([0,1.65,0],.5,CL);c.box([0,1.68,.46],[.34,.09,.05],[.3,.95,.9],.85);c.ball([0,2.02,0],[.58,.24,.58],CD);c.box([0,1.98,.5],[.38,.04,.2],CD);c.box([0,2.1,.54],[.12,.09,.03],GD)});
+ both(s=>{
+  arm(s,[s*.9,.9,0],[s*1.25,0,0],[s*1.35,-.75,.25],.24,CD,(u,t)=>[sin(t*2+s)*.07-(s>0?u.recoil*.9:u.melee*2.2),0,s*(.06+(s<0?u.melee*.3:0))],(u,t)=>[-.15-(s>0?u.recoil*.6:u.melee*.3),0,0],
+   (c,W)=>{hand(.24)(c,W);if(s>0){c.limb([W[0],W[1]-.25,W[2]],[W[0],W[1]-.3,W[2]+1],.18,.14,CD);c.core([W[0],W[1]-.3,W[2]+1.08],.09)}});
+  part([s*.35,-.7,0],(u,t)=>[u.move*.55+sin(t*2.6+s*1.6)*(.07+u.move*.14),0,0],c=>{c.limb([s*.35,-.7,0],[s*.45,-1.7,.1],.3,.23,CT);c.ball([s*.45,-1.7,.1],.25,CD);c.limb([s*.45,-1.7,.1],[s*.48,-2.7,0],.24,.2,CD);c.box([s*.48,-2.85,.15],[.24,.14,.4],CL)})});
+ done('cmd');
+
+ // Крейсер: довгий бойовий корабель з носом-клином, рубкою, турелями та двигунами
+ body(c=>{const DK=[.13,.13,.18],PL=[.36,.24,.48],GR=[.44,.44,.52],LT=[1,.75,.35];
+  c.box([0,0,-.8],[1.15,.55,2.6],GR);c.box([0,-.65,-1],[.8,.2,2.2],DK);c.box([0,.62,-.9],[.75,.14,2.1],PL);
+  c.limb([0,0,1.6],[0,-.05,4.6],1.15,.12,GR);c.box([0,.1,1.9],[1,.5,.35],PL);c.box([0,-.45,2.6],[.35,.16,1.1],DK);
+  // рубка з вікнами
+  c.box([0,1.15,-1.7],[.55,.45,.8],GR);c.box([0,1.75,-1.9],[.75,.2,.55],DK);c.box([0,1.77,-1.32],[.62,.08,.04],RED,.9);
+  c.limb([0,1.9,-2.1],[0,3,-2.4],.08,.03,DK);
+  // очі на носі
+  both(s=>{c.core([s*.44,.55,3.15],.25);c.box([s*.46,.86,3.05],[.32,.07,.16],DK);
+   // бічні крила й лазерні гармати
+   c.box([s*2.1,-.1,-1.3],[1.05,.16,1],DK);c.box([s*2.2,.09,-1.3],[.95,.04,.13],RED,.85);
+   c.box([s*3.45,-.15,-.9],[.45,.42,1.6],GR);c.box([s*3.45,.32,-1.1],[.3,.09,1.1],PL);
+   c.limb([s*3.5,-.15,.6],[s*3.5,-.15,1.95],.2,.16,DK);c.ring([s*3.5,-.15,1.2],.2,.09,GR);c.core([s*3.5,-.15,2],.22);
+   // двигуни
+   c.limb([s*.75,0,-3.2],[s*.75,0,-4.1],.5,.62,DK);c.ring([s*.75,0,-4.15],.36,.13,GR);c.core([s*.75,0,-4.2],.34);
+   c.path([[s*.8,.6,-2.6],[s*1.5,1.8,-3.6]],[.24,.04],PL);
+   // турелі та ілюмінатори
+   c.ball([s*.65,.85,.3],.28,DK);c.limb([s*.65,.92,.4],[s*.65,.95,1.2],.08,.07,GR);
+   for(let k=0;k<6;k++)c.box([s*1.16,.1,-2.6+k*.65],[.04,.09,.16],LT,.8)})});
+ done('cru');MODELS.big=MODELS.cru;
+
+}
+// ---------- сюжет: місія «Ловушка» ----------
+let story=null;
+const FLEET=[['cru','Елітні крейсери',190],['obl','Облівіліатори',940],['d1','Деструктори',1900],['d2','Елітні деструктори',980]];
+function initStory(){
+ Object.assign(FOE,{ast:{name:'Титан Астро',boss:true,hp:90000,speed:9,scale:5,r:19,coin:500}});
+ ALLY.agent={name:'Агент',hidden:true,hp:900,speed:30,scale:.35,r:1,info:'',a:[{n:'Бластер',cd:.25,t:'blaster',dmg:45}]};
+ MODELS.agent=MODELS.cmd;MUZZLE.agent=MUZZLE.cmd;
+ const el=document.createElement('div');el.id='story';el.hidden=true;
+ el.style.cssText='position:absolute;left:16px;right:16px;bottom:150px;margin:auto;max-width:560px;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:10px 14px;z-index:3';
+ el.innerHTML='<b style="color:var(--gold)"></b><div style="margin:6px 0;line-height:1.4"></div><button class="primary">Далі</button>';document.body.appendChild(el);
+ const goal=document.createElement('div');goal.id='goal';goal.style.cssText='position:absolute;left:16px;top:80px;max-width:60vw;font-size:13px;text-shadow:0 1px 4px #000;pointer-events:none;white-space:pre-line';document.body.appendChild(goal);
+ el.querySelector('button').onclick=()=>{story.lines.shift();if(story.lines.length)showLine();else{el.hidden=true;const f=story.after;story.after=null;if(f)f()}};
+ const b=document.createElement('button');b.id='storyBtn';b.onclick=startStory;(()=>{let r=$('storyRow');if(!r){r=document.createElement('div');r.id='storyRow';r.className='row';r.style.marginTop='8px';const h=document.createElement('div');h.className='sec';h.textContent='Сюжет';h.style.cssText='width:100%;text-align:center;font-weight:700;letter-spacing:.5px;color:#9aa6d6;margin-top:6px';$('play').parentNode.after(r);r.parentNode.insertBefore(h,r)}r.appendChild(b)})();
+ for(const[id,from,text]of[['rep1','fleet','Момент: флот Астро'],['rep2','ambush','Момент: засада']]){const x=document.createElement('button');x.id=id;x.textContent=text;x.onclick=()=>replay(from);b.parentNode.appendChild(x)}storyButton()}
+function storyButton(){const b=$('storyBtn');if(!b)return;b.disabled=!save.lv.tv;for(const id of['rep1','rep2'])$(id).hidden=!save.trap||!save.lv.duke;b.textContent=!save.lv.tv?'Сюжет «Ловушка» (потрібен Телегром)':save.trap?'«Ловушка» ✓ ще раз':'Сюжет «Ловушка»'}
+function showLine(){const[who,text]=story.lines[0],el=$('story');el.querySelector('b').textContent=who;el.querySelector('div').textContent=text;el.querySelector('button').textContent=story.lines[0][2]||'Далі';el.hidden=false}
+function dialog(lines,after){story.lines=lines;story.after=after;showLine()}
+// перегравання окремих моментів після проходження (без монет)
+function replay(from){startStory();story.lines=[];story.after=null;$('story').hidden=true;allies=allies.filter(a=>!a.still);
+ if(from==='fleet'){place(0,-90);story.stage=2;story.t=4}
+ else{story.left={};for(const[t,,n]of FLEET)story.left[t]=n;place(-160,-120);titans();foes.forEach((f,i)=>{f.hp=f.max*2/3;f.pos=[-90+i*70,40,-40]});story.stage=6;story.mark=[-160,20,-120]}
+ hud()}
+function startStory(){if(!save.lv.tv)return;audioOn();reset();started=true;running=true;$('menu').hidden=true;
+ P=B=roster.duke=makeAlly('duke',0,0);allies=[P];B.announced=true;story={stage:0,t:0,lines:[],kills:0,noPay:!!save.trap,fleet:FLEET};
+ summon(B,'emp',1,1e9);story.emp=allies[1];story.emp.summon=false;story.emp.free=true;story.emp.announced=true;
+ // старт на базі: Командир перед Герцогом та Імператором, поруч охорона
+ const stand=(id,x,z,yaw,scale)=>{summon(B,id,1,1e9);const u=allies[allies.length-1];u.summon=false;u.still=true;u.announced=true;if(scale)u.d=Object.assign({},u.d,{scale});u.pos=[x,ground(0,0)+1+3*u.d.scale,z];u.yaw=yaw};
+ B.pos=[-5,ground(0,0)+6,-3];story.emp.pos=[7,ground(0,0)+7,-1];cam.yaw=0;cam.pitch=.3;
+ stand('cmd',-9,9,2.5,.55);for(const x of[2,13])stand('agent',x,15,Math.PI);hud();
+ dialog([['Командир','Ви двоє найсильніші в Альянсі. Ми підготували засаду.'],['Командир','Заманіть найсильніших солдатів Астро Імперії. Агенти повідомлять, куди летіти.'],['Командир','Нехай найсильніші летять за вами. Це покращення для всього нашого Альянсу.'],['Агент','Приманіть найсильніших солдатів Астро, тоді ведіть їх до засади.'],['Імператор','Відкриваю портал прямо тут. Пішли, брате.']],()=>{allies=allies.filter(a=>!a.still);hud();story.stage=1;story.t=0;story.from=B.pos.slice();story.portal=[B.pos[0],12,24];cam.yaw=0;say('Імператор відкриває портал!',2.5)})}
+function squad(list){for(const[id,n,scale]of list){const k=allies.length;summon(B,id,n,1e9,scale);for(const u of allies.slice(k))u.announced=true}}
+function wavesOf(list){for(const[t,n]of list)for(let i=0;i<n;i++){const a=R()*6.28,d=70+R()*60;spawn(t,[P.pos[0]+Math.cos(a)*d,P.pos[2]+Math.sin(a)*d])}}
+function clearField(){foes=[];queue=[];shots=[];beams=[];fists=[];blades=[];P.away={};if(story.emp)story.emp.away={};allies=allies.filter(a=>a===B||a===story.emp)}
+function place(x,z){B.pos=[x,12,z];story.emp.pos=[x+16,12,z];B.warp=B.flip=story.emp.warp=story.emp.flip=null;P=B;hud()}
+function titans(){for(let i=0;i<3;i++){spawn('ast',[(i-1)*80,150]);}}
+function refill(){const alive=t=>foes.filter(f=>f.t===t&&!f.dead).length,cap={cru:8,obl:8,d1:10,d2:8};
+ for(const[t]of story.fleet){let have=alive(t);while(have<cap[t]&&story.left[t]>have){const a=R()*1.9-.95,d=90+R()*60;spawn(t,[P.pos[0]+Math.sin(a)*d,P.pos[2]+Math.cos(a)*d]);have++}}}
+function storyKill(f){if(story&&story.left&&story.left[f.t]>0){story.left[f.t]--;story.kills++}}
+// Імператор штовхає Герцога в портал і залітає слідом
+function push(s){const k=Math.min(1,s.t/3),p=V.add(s.from,V.mul(V.sub(s.portal,s.from),k*k));B.pos=p;B.yaw=0;s.emp.pos=[p[0],p[1],p[2]-9+k*4];s.emp.yaw=0;s.emp.melee=s.t<.8?.5:0;return k}
+// флот летить за Герцогом: хто відстав, підтягується позаду
+function chase_(){refill();const m=story.mark,back=Math.atan2(P.pos[0]-m[0],P.pos[2]-m[2]);let i=0;
+ for(const f of foes){i++;if(Math.hypot(f.pos[0]-P.pos[0],f.pos[2]-P.pos[2])<(f.t==='ast'?110:90))continue;const a=back+(i*.618%1-.5)*1.6,d=(f.t==='ast'?80:50)+i%5*8;
+  f.pos=V.add(f.pos,V.mul(V.sub([clamp(P.pos[0]+Math.sin(a)*d,-SIZE,SIZE),f.pos[1],clamp(P.pos[2]+Math.cos(a)*d,-SIZE,SIZE)],f.pos),.05))}}
+// залпи з засади
+function volley(dt){const s=story;s.v=(s.v||0)-dt;if(s.v>0)return;s.v=.15;
+ for(let k=0;k<3;k++){const f=foes[Math.floor(R()*foes.length)];if(!f||f.dead)continue;const a=R()*6.28,from=[P.pos[0]+Math.cos(a)*60,ground(P.pos[0],P.pos[2])+1,P.pos[2]+Math.sin(a)*60];
+  bpush({a:from,b:f.pos.slice(),t:0,life:.35,w:1.2,col:[.3,1,.85]});damage(f,f.d.boss?1e9:400+s.t*30)}}
+// крейсер випускає паразита, Телегром заражається і телепортується на материнський корабель
+function parasite(dt){const s=story,u=s.tv;if(!u)return;s.pt+=dt;if(s.p<3){u.dead=false;u.hp=u.max}
+ const next=()=>{s.p++;s.pt=0};
+ if(s.p===0&&s.t>10){next();s.ship=[u.pos[0]+45,48,u.pos[2]+35];boom(s.ship,20,[.75,.3,1]);dialog([['Агент','Телегроме, обережно! Крейсер заходить на тебе!']])}
+ else if(s.p===1){const k=Math.min(1,Math.max(0,s.pt-1)/3);s.bug=V.add(s.ship,V.mul(V.sub(u.pos,s.ship),k));if(k>=1){next();s.bug=null;u.still=true;boom(u.pos,10,[.4,1,.3]);dialog([['Телегром','Паразит... Він у моїй системі... Я не можу ним керувати!']])}}
+ else if(s.p===2){u.shake=.4+.4*Math.sin(s.pt*18);if(R()<dt*8)boom(V.add(u.pos,[(R()-.5)*6,(R()-.5)*6,(R()-.5)*6]),3,[.4,1,.3]);
+  if(s.pt>3){next();s.mom=[u.pos[0],72,clamp(u.pos[2]+60,-SIZE,SIZE)]}}
+ else if(s.p===3&&s.pt>2){next();bpush({a:u.pos.slice(),b:s.mom.slice(),t:0,life:1,w:4,col:[.4,1,.3]});boom(u.pos,18,[.4,1,.3]);u.dead=true;allies=allies.filter(a=>a!==u);hud();
+  dialog([['Агент','Телегром заражений і телепортувався на материнський корабель!'],['Командир','Ми його повернемо. Добивайте їх!']])}}
+function storySolid(){const s=story;if(!s)return;
+ if(s.ship&&s.p<4)draw(MODELS.cru.parts[0].mesh,model(s.ship,Math.atan2(P.pos[0]-s.ship[0],P.pos[2]-s.ship[2]),0,3.4));
+ if(s.bug)draw(MODELS.lz.parts[0].mesh,model(s.bug,TIME*9,TIME*7,1.6));
+ if(s.mom)draw(MODELS.carrier.parts[0].mesh,model(s.mom,0,0,1))}
+function storyUpdate(dt){if(story.m===6)return story6Update(dt);if(story.m===5)return story5Update(dt);if(story.m===4)return story4Update(dt);if(story.m===3)return story3Update(dt);if(story.m===2)return story2Update(dt);const s=story;s.t+=dt;if(s.lines.length)return;
+ if(s.stage===1){push(s);if(s.t>=3){s.stage=2;s.t=0;s.portal=null;place(0,-90);cam.yaw=0;shaken=null;shakeT=0}}
+ else if(s.stage===2&&s.t>4){s.stage=5;s.t=0;s.left={};for(const[t,,n]of FLEET)s.left[t]=n;titans();refill();
+   dialog([['Герцог','Приманка спрацювала. 190 елітних крейсерів, 940 облівіліаторів, тисячі деструкторів...'],['Імператор','І три величезні титани Астро. Бий по титанах, щоб вони полетіли за нами!']])}
+ else if(s.stage===5){refill();const t=foes.filter(f=>f.t==='ast');if(t.length&&t.every(f=>f.hp<=f.max*2/3)){s.stage=6;s.t=0;s.mark=[-160,20,-120];
+   dialog([['Імператор','Вони дуже пошкоджені й летять за нами. Ведемо всіх у нашу засаду, швидко!']])}}
+ else if(s.stage===6&&(chase_(),Math.hypot(P.pos[0]-s.mark[0],P.pos[2]-s.mark[2])<22)){s.stage=7;s.t=0;s.mark=null;const k0=allies.length;
+  squad([['strider',10,.45],['klesh',7,.6],['agent',8]]);squad([['tv',1]]);s.tv=allies[allies.length-1];s.p=0;s.pt=0;
+  // союзники злітають із засади
+  allies.slice(k0).forEach((u,i)=>{const a=i*2.4,d=25+i%5*9;u.pos=[clamp(P.pos[0]+Math.cos(a)*d,-SIZE,SIZE),ground(P.pos[0],P.pos[2])+2,clamp(P.pos[2]+Math.sin(a)*d,-SIZE,SIZE)];boom(u.pos,5,[.3,1,.85])});
+  dialog([['Агент','Увесь їхній флот прилетів за вами!'],['Командир','Союзники, ВИЛІТАЙТЕ! Заходьте їм ззаду!'],['Альянс','За Альянс!']])}
+ else if(s.stage===7){parasite(dt);volley(dt);if(s.t<25)refill();if(s.p===4&&s.pt>4&&(!foes.some(f=>f.t==='ast')||s.t>90)){s.stage=8;for(const f of foes){f.dead=true;boom(f.pos,f.r*3,[.3,1,.85])}foes=[];const first=!save.trap;save.trap=1;if(first)save.coins+=5500;persist();
+   dialog([['Командир','Альянс знищив усіх! Але це лише початок війни.'],['Сюжет',first?'Місію «Ловушка» пройдено: +5500 монет. Далі буде...':'Повторне проходження, без монет. Далі буде...']],()=>{reset();started=false;openMenu()})}}
+ if(story&&story.stage<8){const e=story.emp;e.dead=false;e.hp=e.max;e.stun=0}}
+function astAI(f,u,dt){if(!story)return;const v=V.sub(u.pos,f.pos),d=V.len(v);turn(f,Math.atan2(v[0],v[2]),dt*.3);if(d>75)f.pos=V.add(f.pos,V.mul(V.norm(v),f.d.speed*dt));f.pos[1]+=(34-f.pos[1])*dt;collide(f);
+ f.hp=Math.max(f.hp,story.stage<7?f.max*.4:0);
+ if(f.cd<=0){f.cd=2.4+R();f.recoil=1;const a=local(f,[0,.6,1]);bpush({a,b:u.pos.slice(),t:0,life:.4,w:2.2,col:[.65,.2,1]});boom(u.pos,6,[.65,.2,1]);damage(u,u===B?110:60)}}
+function storyDraw(){const s=story;if(!s)return;story3Glow();story4Glow();story5Glow();
+ if(s.bug)glow(s.bug,6,.35,1,.25,.7);if(s.tv&&s.p===2)glow(s.tv.pos,s.tv.r*3,.35,1,.25,.45);
+ if(s.alarm&&Math.sin(TIME*8)>0)for(const x of[-30,30])for(const z of[-30,0,30])glow([x,24,z],12,1,.1,.1,.5);
+ if(s.mark)for(let i=0;i<22;i++)glow([s.mark[0],ground(s.mark[0],s.mark[2])+i*3.5,s.mark[2]],6-i*.15,1,.8,.2,.55);
+ if(s.portal)for(let i=0;i<150;i++){const a=i*.2513+TIME*2,r=(i%3?13:9)+Math.sin(TIME*5+i)*.8;glow([s.portal[0]+Math.cos(a)*r,s.portal[1]+Math.sin(a)*r,s.portal[2]],i%3?3:5,.3,.8,1,.6)}
+ // далекий флот на горизонті
+ if(s.stage===5||s.stage===7||s.stage===12)for(let i=0;i<420;i++){const a=(i*.618%1)*3-1.5,d=230+(i*7%90),y=25+(i*13%70);glow([P.pos[0]+Math.sin(a)*d,y,P.pos[2]+Math.cos(a)*d],i%11?2.2:5,.75,.2,1,.55)}}
+function storyText(){const s=story;let t='';if(s&&s.m===3){t=s.stage===31?'Вбий ворогів':s.stage===32?'Великий Астро!':s.stage===34?'Juggernaut!':''}else if(s){if(s.stage===10&&s.mark)t='Вибіжи на вулицю (жовтий маяк)';else if(s.stage===12)t='Прожени покращеного Телегрома';else if(s.stage===2)t='Ви на поверхні';else if(s.stage===5)t='Бий трьох титанів Астро (зніми кожному третину HP)';else if(s.stage===6)t='Веди їх у засаду (жовтий маяк)';else if(s.stage===7)t='Альянс добиває всіх!';
+  if(s.mark)t+=' · '+Math.round(Math.hypot(P.pos[0]-s.mark[0],P.pos[2]-s.mark[2]))+' м';if(s.left&&((s.stage>=5&&s.stage<=7)||s.stage===12))t+='\n'+story.fleet.map(([k,n])=>n+': '+s.left[k]).join('\n')}
+ if($('goal').textContent!==t)$('goal').textContent=t;if(!s&&!$('story').hidden)$('story').hidden=true}
+// ---------- сюжет, глава 2: «Заражений» (через 4 години після «Ловушки») ----------
+const FLEET2=[['cru','Крейсери',1910],['obl','Облівіліатори',19000]];
+function initStory2(){
+ Object.assign(FOE,{bd:{name:'Великий деструктор',boss:true,hp:900000,speed:30,scale:2,r:4,coin:0},etv:{name:'Покращений Телегром',boss:true,hp:240000,speed:36,scale:3.6,r:12,coin:0}});
+ // астро-покращення: кільце з шипами та зелені вузли на броні
+ const c=new Clay(),V1=[.4,.12,.6],G=[.35,1,.25];
+ for(let i=0;i<12;i++){const a=i*.5236,x=Math.cos(a),y=Math.sin(a);c.path([[x*2.3,1.6+y*2.3,-1.4],[x*3.6,1.6+y*3.6,-1.6]],[.24,.02],V1);c.ball([x*2.3,1.6+y*2.3,-1.4],.2,G,.9)}
+ for(const x of[-1,1]){c.ball([x*1.1,1.4,.75],.28,G,.9);c.path([[x*1.1,1.4,.75],[x*.3,.2,.8],[x*.8,-1.6,.55]],[.12,.1,.05],G)}
+ const PU=[.42,.1,.7],PD=[.14,.05,.28],VI=[.75,.35,1];
+ for(const x of[-1,1]){c.limb([x*2.6,1.2,.6],[x*2.9,-.4,2.6],.55,.4,PD);c.ring([x*2.9,-.4,2.7],.5,.14,PU);c.core([x*2.9,-.4,2.9],.42);c.box([x*2.5,1.9,.2],[.9,.25,.8],PU);c.ball([x*1.5,2.6,.2],.5,PU)}
+ c.ball([0,1.15,1],.4,PD);c.ring([0,1.15,1.05],.45,.09,VI);c.limb([3.4,2,.8],[3.6,-3,2.4],.3,.05,VI,.9);c.box([3.4,2.1,.8],[.5,.2,.4],PU);
+ MODELS.etv={parts:MODELS.tv.parts.concat([{mesh:c.mesh(),piv:[0,0,0],parent:null}])};
+ const b=document.createElement('button');b.id='story2Btn';b.onclick=startStory2;$('storyBtn').parentNode.appendChild(b);storyButton2()}
+function storyButton2(){const b=$('story2Btn');if(!b)return;const ok=save.trap&&save.lv.duke;b.disabled=!ok;b.textContent=!ok?'Глава 2 «Заражений» (пройди «Ловушку»)':save.m2?'«Заражений» ✓ ще раз':'Глава 2 «Заражений»'}
+function startStory2(){if(!save.trap||!save.lv.duke)return;audioOn();reset();started=true;running=true;$('menu').hidden=true;
+ P=B=makeAlly('agent',0,-8);B.announced=true;B.pos=[0,3,-8];allies=[P];cam.yaw=0;cam.pitch=.25;
+ story={m:2,stage:10,t:0,lines:[],kills:0,noPay:!!save.m2,runners:[]};
+ summon(B,'cmd',1,1e9);const k=allies[1];k.summon=false;k.still=true;k.pos=[-10,2.5,8];k.yaw=2.5;hud();
+ dialog([['Через 4 години','після місії «Ловушка».'],['Командир','Базу перевозимо на іншу базу, щоб цю ніхто не знайшов.'],['Тривога','СИРЕНА! СИРЕНА!']],()=>{story.alarm=true;story.t=0;
+  for(let i=0;i<5;i++){summon(B,'agent',1,1e9);const u=allies[allies.length-1];u.summon=false;u.still=true;u.pos=[(i-2)*5,2.5,34+i%2*2];u.yaw=Math.PI;story.runners.push(u)}
+  dialog([['Агент','Хтось біля бази! Вибігай на вулицю, до дверей з жовтим маяком!']],()=>{story.mark=[0,1,34]})})}
+function siren(){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(420,t);o.frequency.linearRampToValueAtTime(860,t+.5);o.frequency.linearRampToValueAtTime(420,t+1);g.gain.setValueAtTime(.05,t);g.gain.linearRampToValueAtTime(.001,t+1);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+1)}
+function story2Update(dt){const s=story;
+ if(s.alarm){s.sir=(s.sir||0)-dt;if(s.sir<=0){s.sir=1.1;siren()}}
+ for(const u of s.runners)if(u.pos[2]>2){u.pos[2]-=14*dt;u.move=1}
+ if(s.lines.length)return;s.t+=dt;
+ if(s.stage===10&&s.mark&&Math.hypot(P.pos[0]-s.mark[0],P.pos[2]-s.mark[2])<7){s.stage=11;s.mark=null;s.runners=[];allies=[B];B.pos=[0,3,-20];B.warp=B.flip=null;cam.yaw=0;cam.pitch=.05;
+  spawn('etv',[0,35]);s.tv=foes[foes.length-1];s.tv.pos=[0,12,35];s.tv.yaw=Math.PI;s.tv.shielded=true;hud();
+  dialog([['Агент','Це Телегром... Але покращений технологіями Астро!'],['Повідомити','Повідомити Герцогу?','Так'],['Повідомити','Повідомити Імператору?','Так']],()=>{s.t=0;s.call=true})}
+ else if(s.stage===11&&s.call&&s.t>1){if(!s.emp){summon(B,'emp',1,1e9);s.emp=allies[allies.length-1];s.emp.summon=false;s.emp.still=true;s.from=[s.tv.pos[0]+80,60,s.tv.pos[2]-20];s.t=1}
+  // Імператор влітає з ноги
+  const k=Math.min(1,(s.t-1)/.7),e=s.emp,v=V.sub(s.tv.pos,s.from);e.pos=V.add(s.from,V.mul(v,k*.9));e.yaw=Math.atan2(v[0],v[2]);e.pitch=-.9;e.announced=true;
+  if(k>=1){boom(s.tv.pos,30,[1,.55,.15]);sfx('sonic');s.tv.push=null;s.tv.pos=[s.tv.pos[0]-28,14,s.tv.pos[2]+14];s.tv.shielded=false;battle2()}}
+ else if(s.stage===12){refill();for(const a of allies)if(a.sly){a.dead=false;a.hp=a.max}
+  if(!s.help&&s.tv.hp<=s.tv.max*.8){s.help=true;const k0=allies.length;squad([['strider',55,.45],['klesh',30,.6],['agent',30],['rookie',12,.4]]);
+   s.left.cru=Math.min(s.left.cru,50);s.left.obl=Math.min(s.left.obl,120);
+   allies.slice(k0).forEach((u,i)=>{u.help=true;u.max*=4;u.hp=u.max;const a=i*2.4,d=30+i%9*7;u.pos=[clamp(P.pos[0]+Math.cos(a)*d,-SIZE,SIZE),ground(P.pos[0],P.pos[2])+2,clamp(P.pos[2]+Math.sin(a)*d,-SIZE,SIZE)];boom(u.pos,5,[.3,1,.85])});say('Союзники прибули! Спершу б\'ють флот Астро, потім Телегрома',4)}
+  if(s.tv.hp<=s.tv.max*.25)cure()}
+ else if(s.stage===13)cureUpdate(dt)}
+const bugPos=()=>local(story.tv,[0,1,1.4]);
+function cure(){const s=story,t=s.tv;s.stage=13;s.t=0;foes=[];shots=[];beams=[];fists=[];waves=[];t.shake=0;t.recoil=t.melee=t.aim=0;t.pitch=0;t.pos[1]=16;s.para=true;
+ const d=allies.find(a=>a.id==='duke'&&!a.dead);if(d){d.sly=d.free=false;d.still=true;d.away={};d.pos=[clamp(t.pos[0]-30,-SIZE,SIZE),10,clamp(t.pos[2]-26,-SIZE,SIZE)]}
+ const e=P;e.still=true;blades=[];s.emp=e;s.from=e.pos.slice();boom(t.pos,20,[.4,1,.3]);cam.pitch=.2;
+ dialog([['Покращений Телегром','...Паразит... не відпускає мене...'],['Імператор','Тримайся, друже. Мій меч дістане його.']],()=>{s.t=0})}
+function cureUpdate(dt){const s=story,t=s.tv,d=s.emp,b=bugPos(),f=[Math.sin(t.yaw),0,Math.cos(t.yaw)];t.hit=0;
+ const goal=[b[0]+f[0]*14,b[1]-1,b[2]+f[2]*14],k=Math.min(1,s.t/1.8);d.pos=V.add(s.from,V.mul(V.sub(goal,s.from),k*k*(3-2*k)));d.yaw=t.yaw+Math.PI;d.move=0;
+ cam.yaw=d.yaw+Math.PI;
+ t.shake=s.para?.3*Math.sin(s.t*20):0;
+ if(s.t>1.8&&s.para){d.melee=.6;if(s.t>2.5){s.para=false;boom(b,16,[.4,1,.3]);sfx('blade');say('Меч встромлено в паразита! Енергія тече до Телегрома',3)}}
+ if(!s.para&&s.t<6){d.melee=.6;bpush({a:local(d,[2.6*d.d.scale*.4,.5,7]),b:b.slice(),t:0,life:.08,w:2.6,col:[1,.85,.3]});bpush({a:b.slice(),b:V.add(t.pos,[0,6,0]),t:0,life:.08,w:3,col:[.3,1,.95]});if(R()<dt*7)boom(V.add(t.pos,[(R()-.5)*14,(R()-.5)*18,(R()-.5)*8]),5,[.3,1,.95])}
+ if(s.t>=6&&!s.done){s.done=true;d.still=false;d.melee=0;boom(t.pos,40,[.3,1,.95]);
+  summon(P,'tv',1,1e9);const a=allies[allies.length-1];a.summon=false;a.still=true;a.d=Object.assign({},a.d,{scale:3.3});a.pos=t.pos.slice();a.yaw=t.yaw;s.tv=null;
+  const first=!save.m2;save.m2=1;if(first)save.coins+=5500;persist();hud();
+  dialog([['Телегром','Системи чисті... Я знову з вами. Дякую, Імператоре.'],['Командир','Телегрома врятовано, база вціліла.'],['Сюжет',first?'Главу «Заражений» пройдено: +5500 монет. Далі буде...':'Повторне проходження, без монет. Далі буде...']],()=>{reset();started=false;openMenu()})}}
+function battle2(){const s=story,e=s.emp;s.stage=12;s.alarm=false;e.still=false;e.pitch=0;e.melee=1;
+ // тепер граємо за Імператора, Герцог підлітає
+ P=B=e;allies=[e];summon(e,'duke',1,1e9);const d=allies[1];d.summon=false;d.free=true;d.sly=true;d.announced=true;d.pos=[e.pos[0]-30,4,e.pos[2]-30];cam.yaw=Math.atan2(s.tv.pos[0]-e.pos[0],s.tv.pos[2]-e.pos[2]);cam.pitch=.25;
+ s.fleet=FLEET2;s.left={};for(const[t,,n]of FLEET2)s.left[t]=n;refill();hud();
+ dialog([['Імператор','Руки геть від бази!'],['Герцог','Я зайду з тилу. Знаю, де слабше.'],['Агент','Летить флот: 1910 крейсерів і 19 тисяч облівіліаторів!']])}
+const d_=(a,b)=>V.len(V.sub(a.pos,b.pos));
+function etvAI(f,u,dt){const s=story;if(!s||s.stage!==12){return}
+ f.hp=Math.max(f.hp,f.max*.2);
+ const d=chase(f,u,f.ray>0?60:46,f.d.speed*(f.ray>0?.5:1),dt);f.pos[1]+=(16-f.pos[1])*dt;
+ if(d_(f,u)<u.r+34&&(f.sw=(f.sw||0)-dt)<=0){f.sw=1.6;f.melee=1;damage(u,520);boom(u.pos,12,[.5,.2,1])}
+ if(f.warpCd<=0&&d>70){warpGo(f,V.add(u.pos,[(R()-.5)*50,4,(R()-.5)*50]));f.warpCd=4}
+ f.rayCd=(f.rayCd===undefined?5:f.rayCd)-dt;
+ if(f.ray>0){f.ray-=dt;f.aim=1;for(const x of[-2.9,2.9]){const a=local(f,[x,-.4,3]);if(!allies.some(k=>CLAWED.includes(k.id)&&!k.dead))bpush({a,b:u.pos.slice(),t:0,life:.06,w:3.2,col:[.7,.3,1]})}if(!absorb(f.pos,u,(u===B?260:150)*dt))damage(u,(u===B?260:150)*dt);if(R()<dt*9)boom(u.pos,6,[.7,.3,1]);if(f.ray<=0)f.rayCd=6}
+ else if(f.rayCd<=0){f.ray=6+R()*3;say('Телегром випускає випалюючі промені! Ухиляйся!',2)}
+ else{f.gunT=(f.gunT||0)-dt;if(f.gunT<=0){f.gunT=1.1;f.recoil=1;for(const x of[-2.9,2.9])bossBeam(local(f,[x,-.4,3]),u,90,[.7,.3,1],2.6)}}
+ f.shT=(f.shT===undefined?10:f.shT)-dt;
+ if(f.shT<=0){f.shT=14;f.shOn=3.5;say('Телегром ставить звуковий щит!',2)}
+ if(f.shOn>0){f.shOn-=dt;f.shielded=true;if(R()<dt*10)boom(V.add(f.pos,[(R()-.5)*f.r*3,(R()-.5)*f.r*3,(R()-.5)*f.r*3]),f.r*.35,[.6,.3,1]);
+  for(const q of shots)if(!q.team&&V.len(V.sub(q.p,f.pos))<f.r*2.6){q.team=1;q.v=V.mul(q.v,-1);q.dmg*=1.5;boom(q.p,4,[.7,.3,1])}}
+ else f.shielded=false;
+ f.son=(f.son===undefined?8:f.son)-dt;if(f.son<=0){f.son=8;f.boomT=1;waves.push({p:f.pos.slice(),t:0});for(const a of allies){const v=V.sub(a.pos,f.pos),l=Math.hypot(v[0],v[2])||1;if(l<110){damage(a,520);a.push=[v[0]/l*120,0,v[2]/l*120];if(a.id==='emp')a.stun=1.5}}}}
+function story2Core(){const s=story;if(s&&s.m===2&&s.stage===12&&s.tv&&!s.tv.dead)draw(MODELS.lz.parts[0].mesh,model(local(s.tv,[0,1.15,1.7]),s.tv.yaw,Math.sin(TIME*9)*.2,1.5))}
+function story2Solid(){const s=story;if(!s||s.m!==2||s.stage!==13||!s.tv)return;drawUnit(s.tv,0);if(s.para)draw(MODELS.lz.parts[0].mesh,model(bugPos(),s.tv.yaw,Math.sin(TIME*20)*.2,2.4))}
+// ---------- сюжет, глава 3: «Зразки» (грає Імператор) ----------
+let EM=null;function initStory3(){const b=document.createElement('button');b.id='story3Btn';b.onclick=startStory3;$('storyBtn').parentNode.appendChild(b);storyButton3()}
+function storyButton3(){const b=$('story3Btn');if(!b)return;const ok=!!save.m2;b.disabled=!ok;b.textContent=!ok?'Глава 3 «Зразки» (спершу пройди главу 2)':save.m3?'«Зразки» ✓ ще раз':'Глава 3 «Зразки»'}
+const fake=(t,x,y,z,yaw)=>{const n=foes.length;spawn(t,[x,z]);const f=foes.splice(n,1)[0];f.pos=[x,y,z];f.yaw=yaw||0;return f};
+const dirTo=(a,b)=>{const v=V.sub(b,a);return Math.atan2(v[0],v[2])};
+const zap=(a,b,col,w=2.4)=>bpush({a:a.slice(),b:b.slice(),t:0,life:.1,w,col});
+function startStory3(){if(!save.m2)return;audioOn();reset();started=true;running=true;$('menu').hidden=true;
+ P=B=makeAlly('agent',0,-14);B.announced=true;B.pos=[0,6,-14];allies=[P];cam.yaw=0;cam.pitch=.25;
+ story={m:3,stage:30,t:0,lines:[],kills:0,noPay:!!save.m3};
+ summon(B,'emp',1,1e9);EM=allies[1];EM.summon=false;EM.free=true;EM.still=true;EM.announced=true;EM.pos=[6,ground(0,0)+8,-2];EM.yaw=2.6;B.pos=[-4,ground(0,0)+3,-14];
+ summon(B,'cmd',1,1e9);const k=allies[2];k.summon=false;k.still=true;k.pos=[11,ground(0,0)+3,-8];k.yaw=-1.9;hud();
+ dialog([['Командир','У нас нестача зразків. Виходити на поле бою не можна: на тебе пустять найсильніших.'],['Командир','Але ризикнути потрібно.'],['Імператор','Іду.']],()=>{
+  allies=[P,EM];EM.still=false;P.pos=[0,6,-14];EM.pos=[0,12,4];story.stage=31;story.t=0;
+  for(let i=0;i<8;i++){summon(P,'agent',1,1e9);const u=allies[allies.length-1];u.summon=false;u.announced=true;u.pos=[(i-4)*6,10,-30]}
+  for(const[t,n]of[['obl',6],['d1',8],['d2',6]])for(let i=0;i<n;i++){const a=R()*6.28,d=80+R()*30;spawn(t,[Math.cos(a)*d,Math.sin(a)*d])}hud()})}
+function story3Boss(f,u,dt){const s=story;if(f.t==='bd')astStage(f,dt);else jugStage(f,dt);}
+function lock(){EM.stun=9;EM.still=true;EM.push=null}
+function astStage(f,dt){const s=story;if(s.stage!==32)return;s.pt+=dt;f.hp=f.max;const d=V.sub(EM.pos,f.pos),L=V.len(d)||1;
+ if(s.ph===0){turn(f,Math.atan2(d[0],d[2]),dt*2);f.pos=V.add(f.pos,V.mul(V.norm(d),(L>70?f.d.speed:0)*dt));f.pos[1]+=(30-f.pos[1])*dt;
+  s.v=(s.v||0)-dt;if(s.v<=0){s.v=.5;f.recoil=1;const m=local(f,[0,.6,1]);if(absorb(m,EM,0)){zap(m,EM.pos,[.65,.2,1],2.4)}else{eLaser(m,EM,0,[.65,.2,1],2.4)}}
+  if(s.pt>7){s.ph=1;s.pt=0;s.ram=0;s.dash=0;say('Деструктор зрозумів: лазери марні. Він таранить!',3)}}
+ else if(s.ph===1){f.pos[1]+=(8-f.pos[1])*dt;if(!s.dash){turn(f,Math.atan2(d[0],d[2]),dt*4);if(s.pt>1.6){s.dash=1;s.dir=V.norm(d)}}
+  else if(s.dash===1){f.pos=V.add(f.pos,V.mul(s.dir,190*dt));f.yaw=Math.atan2(s.dir[0],s.dir[2]);if(L<f.r+EM.r+6){s.ram++;s.dash=2;s.pt=0;EM.hp=Math.max(EM.max*.4,EM.hp-EM.max*.1);EM.stun=1.6;EM.push=V.mul(s.dir,150);boom(EM.pos,16,[1,.5,.2]);sfx('boom');say('Таран '+s.ram+'/3',1.5)}}
+  else{if(s.pt>1.8){s.dash=0;s.pt=0;if(s.ram>=3){s.ph=2;s.pt=0;lock()}}}}
+ else if(s.ph===2){lock();const t=V.add(EM.pos,[0,26,0]);f.pos=V.add(f.pos,V.mul(V.sub(t,f.pos),Math.min(1,dt*3)));if(s.pt<3){if(R()<dt*9)boom(V.add(EM.pos,[(R()-.5)*3,2,(R()-.5)*3]),6,[1,.2,.1]);zap(f.pos,EM.pos,[1,.2,.2],3);EM.hp=Math.max(EM.max*.2,EM.hp-EM.max*.1*dt)}
+  else{say('Ядро Імператора під ударом!',2);s.ph=3;s.pt=0;summon(EM,'strider',1,1e9);s.str=allies[allies.length-1];s.str.summon=false;s.str.announced=true;s.str.still=true;s.str.pos=V.add(EM.pos,[-40,20,-40])}}
+ else if(s.ph===3){lock();const q=s.str;const t=V.add(f.pos,[-14,-4,-14]);q.pos=V.add(q.pos,V.mul(V.sub(t,q.pos),Math.min(1,dt*2)));q.yaw=dirTo(q.pos,f.pos);
+  if(s.pt<2.2){q.recoil=1;zap(q.pos,f.pos,[.4,1,.9],1.6);boom(f.pos,5,[.4,1,.9])}
+  else if(s.pt<3.2){zap(f.pos,q.pos,[.65,.2,1],3)}
+  else{q.dead=true;q.hp=0;boom(q.pos,14,[1,.4,.2]);sfx('boom');allies=allies.filter(a=>a!==q);say('Страйдер загинув...',2);s.ph=4;s.pt=0;EM.stun=9;EM.hp=Math.max(EM.hp,EM.max*.35)}}
+ else if(s.ph===4){lock();const k=Math.min(1,s.pt/1.2);
+  if(s.pt<1.2){const t=V.sub(f.pos,V.mul(V.norm(V.sub(f.pos,EM.pos)),f.r+EM.r+2));EM.pos=V.add(EM.pos,V.mul(V.sub(t,EM.pos),Math.min(1,dt*6)));EM.yaw=dirTo(EM.pos,f.pos);EM.melee=.6}
+  else if(s.pt<2.2){f.pos[1]+=(ground(f.pos[0],f.pos[2])+f.r-f.pos[1])*dt*6;EM.melee=.6;EM.yaw=dirTo(EM.pos,f.pos);EM.pos[1]+=(f.pos[1]+f.r-EM.pos[1])*dt*4;EM.pos[0]+=(f.pos[0]-EM.pos[0]-6)*dt*2;EM.pos[2]+=(f.pos[2]-EM.pos[2]-6)*dt*2;if(!s.thr){s.thr=1;say('Імператор кидає деструктора на землю!',2)}}
+  else if(s.pt<5){EM.melee=.6;if(R()<dt*12)boom(V.add(f.pos,[(R()-.5)*8,(R()-.5)*8,(R()-.5)*8]),7,[1,.6,.3])}
+  else{f.dead=true;f.hp=0;boom(f.pos,f.r*4);sfx('boom');EM.melee=0;EM.stun=0;EM.still=false;s.stage=33;s.t=0;s.ph=0;s.pt=0;
+   dialog([['Телепортатор','Титане, відходимо! Зразки є!'],['Імператор','Ви йдіть, а я залишусь.']],()=>{for(const a of allies)if(a!==EM&&a!==P)boom(a.pos,6,[.3,1,.85]);allies=[P,EM];foes=foes.filter(x=>x.dead);
+    spawn('jug',[EM.pos[0]+30,EM.pos[2]+80]);P.pos=[EM.pos[0]-8,EM.pos[1],EM.pos[2]-55];cam.yaw=0;s.jug=foes[foes.length-1];s.jug.pos=[EM.pos[0]+30,50,EM.pos[2]+90];s.jug.hp=s.jug.max=900000;s.jug.d=Object.assign({},s.jug.d,{scale:2.9});s.jug.r=6;s.stage=34;s.ph=0;s.pt=0;s.v=0})}}}
+function jugStage(f,dt){const s=story;if(s.stage!==34)return;s.pt+=dt;f.hp=f.max;f.away=f.away||{};const d=V.sub(EM.pos,f.pos),L=V.len(d)||1;
+ if(s.ph===0){f.yaw=Math.atan2(d[0],d[2]);if(L>f.r+EM.r+6)f.pos=V.add(f.pos,V.mul(V.norm(d),f.d.speed*2.4*dt));
+  s.v-=dt;if(s.v<=0){s.v=.35;const m=local(f,[0,.6,1.5]);zap(m,EM.pos,[1,.3,.2],1.4);boom(EM.pos,5,[1,.5,.2]);EM.hp=Math.max(EM.max*.55,EM.hp-EM.max*.015);f.recoil=1}
+  if(L<f.r+EM.r+8&&s.pt>4){s.ph=1;s.pt=0;lock();f.pos=V.sub(EM.pos,V.mul(V.norm(d),f.r+EM.r+1));f.yaw=dirTo(f.pos,EM.pos);f.melee=1;boom(EM.pos,20,[1,.5,.2]);sfx('boom');say('Juggernaut відриває клешні Імператору!',3);EM.pos[1]=ground(EM.pos[0],EM.pos[2])+2;EM.hp=Math.max(EM.max*.4,EM.hp*.8);EM.melee=0;EM.cl=1;s.torn=[-1,1].map(k=>({p:V.add(EM.pos,[0,5,0]),v:[k*26,38,-8],a:0,w:k*5,k}))}}
+ else if(s.ph===1){lock();f.melee=0;f.pos=V.sub(EM.pos,V.mul(V.norm(V.sub(EM.pos,f.pos)),f.r+EM.r+1));if(s.pt>2){s.ph=2;s.pt=0;dialog([['Juggernaut','Піднімайся.']],()=>{s.pt=0})}}
+ else if(s.ph===2){lock();f.pos=V.sub(EM.pos,V.mul(V.norm(V.sub(EM.pos,f.pos)),f.r+EM.r+1));if(!s.lines.length&&s.pt>.5){s.ph=3;s.pt=0;f.melee=1;boom(EM.pos,22,[1,.5,.2]);sfx('boom');say('Juggernaut відриває голову й ногу! Імператор керує тілом і без голови',4);EM.nh=1;EM.nl=1;s.jhold=1;s.torn=(s.torn||[]).concat([{p:V.add(EM.pos,[0,2,0]),v:[-16,28,-4],a:0,w:-4,k:8}]);EM.hp=Math.max(EM.max*.25,EM.hp*.6);
+   dialog([['Juggernaut','І це ваш найсильніший агент?']],()=>{s.pt=0;s.ph=4})}}
+ else if(s.ph===4){lock();f.melee=0;s.jhold=0;if(s.pt<1.6){EM.pos[1]+=(ground(EM.pos[0],EM.pos[2])+9-EM.pos[1])*dt*3;EM.melee=.6;EM.yaw=dirTo(EM.pos,f.pos);if(!s.rs){s.rs=1;say('Імператор встає, забирає свою голову та бере меч!',3);s.hold=1}}
+  else if(s.pt<3){const t=V.sub(f.pos,V.mul(V.norm(V.sub(f.pos,EM.pos)),f.r+EM.r+3));EM.pos=V.add(EM.pos,V.mul(V.sub(t,EM.pos),Math.min(1,dt*7)));EM.melee=.6;f.pos[1]+=(ground(f.pos[0],f.pos[2])+f.r-f.pos[1])*dt*5}
+  else if(s.pt<7){EM.melee=.6;zap(local(EM,[0,.5,9]),f.pos,[1,.45,.12],3.2);if(R()<dt*14)boom(V.add(f.pos,[(R()-.5)*10,(R()-.5)*6,(R()-.5)*10]),8,[1,.5,.2])}
+  else{f.dead=true;boom(f.pos,f.r*5);sfx('boom');EM.melee=0;EM.stun=0;foes=[];s.jug=null;EM.hp=EM.max*.2;story3Base()}}}
+function story3Base(){const s=story;s.stage=35;s.t=0;s.ph=0;s.pt=0;EM.stun=9;EM.still=true;EM.cl=0;EM.pos=[0,ground(0,0)+8,-6];P.pos=[10,ground(0,0)+4,-16];P.yaw=Math.PI;EM.yaw=0;cam.yaw=0;cam.pitch=.25;allies=[P,EM];boom(EM.pos,20,[.3,1,.85]);
+ summon(EM,'cmd',1,1e9);const k=allies[allies.length-1];k.summon=false;k.still=true;k.pos=[-8,3,-2];k.yaw=1.2;s.cmd=k;
+ say('Імператор повернувся на базу: сильно поранений, без ноги. «Зате зразки добуті».',5);
+ dialog([['Імператор','Зате зразки добуті.'],['Командир','Молодець... Чому врата не закриваються?!']],()=>{k.pos=[-24,3,28];k.yaw=Math.PI;s.ph=1;s.pt=0;
+  s.portal=[0,16,30];s.duch=fake('duch',0,16,24,Math.PI)})}
+const whip=(a,b)=>{let p=a.slice();for(let i=1;i<=10;i++){const k=i/10,q=V.add(V.add(a,V.mul(V.sub(b,a),k)),[Math.sin(k*9)*4*(1-k),Math.sin(k*3.14)*6,Math.cos(k*7)*3*(1-k)]);bpush({a:p,b:q,t:0,life:.35,w:1.5,col:[1,.3,.8]});p=q}boom(b,14,[1,.4,.9]);sfx('boom')};
+function baseStage(dt){const s=story;s.pt+=dt;if(s.inf&&s.ph>=4&&s.ph<=5)s.bug=local(EM,[0,3.6,2.4]);
+ if(s.ph===1){const d=s.duch;d.pos=V.add(d.pos,V.mul(V.sub([0,6,4],d.pos),Math.min(1,dt*1.2)));d.yaw=dirTo(d.pos,EM.pos);if(s.pt>2.4){s.ph=2;s.pt=0;s.wh=0;dialog([['Герцогиня','Імператор... дякую, що ти це приніс.']],()=>{s.pt=0})}}
+ else if(s.ph===2&&!s.lines.length){const d=s.duch;d.melee=1;if(s.pt>.5&&s.wh===0){s.wh=1;whip(V.add(d.pos,[0,6,0]),EM.pos);EM.hp*=.8;EM.pitch=.5}
+  if(s.pt>1.4&&s.wh===1){s.wh=2;whip(V.add(d.pos,[0,6,0]),EM.pos);EM.hp*=.8;EM.pitch=.5;
+   dialog([['Герцогиня','Боляче?'],['Імператор','Мені боляче дивитися на твою пику.']],()=>{s.ph=3;s.pt=0;s.e0=EM.pos.slice();say('Герцогиня сміється і тягне Імператора в портал, який не закрився!',4)})}}
+ else if(s.ph===3){const k=Math.min(1,s.pt/3.2);EM.pos=V.add(s.e0,V.mul(V.sub([0,14,25],s.e0),k*k*(3-2*k)));EM.yaw=Math.PI;s.duch.pos=V.add(EM.pos,[5,4,-6]);s.duch.yaw=Math.PI;s.duch.melee=.5;if(s.pt>3.4){s.ph=4;s.pt=0;s.cru=fake('cru',0,40,28,0);s.cru.pos=[0,38,30];s.bug=[0,34,30];s.duch.melee=0}}
+ else if(s.ph===4){s.cru.yaw=dirTo(s.cru.pos,EM.pos);s.bug=V.add(s.bug,V.mul(V.sub(V.add(EM.pos,[0,2,0]),s.bug),Math.min(1,dt*1.2)));if(V.len(V.sub(s.bug,EM.pos))<5){s.inf=1;s.ph=5;s.pt=0;boom(EM.pos,16,[.4,1,.3]);sfx('boom');
+   dialog([['Імператор','А-а-аргх... що це...']],()=>{s.pt=0})}}
+ else if(s.ph===5&&!s.lines.length&&s.pt>1){s.ph=6;s.pt=0;EM.hp=EM.max*.2;s.duch=null;s.cru=null;s.portal=null;s.bug=null;allies=allies.filter(a=>a!==EM);boom(EM.pos,18,[.7,.3,1]);
+  // орда Астро входить у базу
+  s.horde=[];for(let i=0;i<14;i++)s.horde.push(fake(i%3?'d1':'obl',(i%7-3)*9,16,34+(i>>3)*8,Math.PI));
+  say('В базу залітає багато Астро!',3)}
+ else if(s.ph===6){for(const h of s.horde){h.pos=V.add(h.pos,V.mul(V.sub([h.pos[0]*.6,6,-6],h.pos),Math.min(1,dt*.5)));h.yaw=dirTo(h.pos,P.pos)}
+  if(s.pt>4&&!s.tk){s.tk=1;boom(s.horde[0].pos,5,[1,.2,.2]);say('Один Астро ставить датчик слідкування',3)}
+  if(s.pt>7){s.ph=7;s.pt=0;// ми — маленький агент і дивимось на монітор
+   P.pos=[-18,3,24];P.yaw=1.6;allies=allies.filter(x=>x.id==='cmd'||x===P);s.cmd.pos=[-24,3,28];s.horde=[];s.inf=0;cam.yaw=-1.57;cam.pitch=.15;hud();
+   dialog([['Монітор','Над базою материнський корабель Астро!'],['Командир','Тримайтеся...']],()=>{s.pt=0})}}
+ else if(s.ph===7&&!s.lines.length){s.mom=[0,90,0];s.ph=8;s.pt=0}
+ else if(s.ph===8){s.mom[1]=Math.max(55,s.mom[1]-12*dt);if(s.pt>2&&s.pt<6&&R()<dt*10)boom([(R()-.5)*50,20+R()*8,(R()-.5)*60],10,[1,.5,.2]);if(s.pt>2)for(let i=0;i<2;i++)zap([s.mom[0],s.mom[1],s.mom[2]],[(R()-.5)*40,2,(R()-.5)*50],[1,.3,.2],3);
+  if(s.pt>4&&!s.pb){s.pb=1;say('Командир тисне 3 кнопки на стіні!',3)}
+  if(s.pt>7){s.ph=9;s.pt=0;s.mom=null;boom(EM.pos,60,[.5,1,1]);sfx('sonic');
+   const first=!save.m3;save.m3=1;if(first)save.coins+=5500;persist();hud();
+   dialog([['Командир','Нас перемістило на другу базу. Усі, хто був у базі, живі.'],['Сюжет',first?'Главу «Зразки» пройдено: +5500 монет. Далі буде...':'Повторне проходження, без монет. Далі буде...']],()=>{reset();started=false;openMenu()})}}}
+function story3Update(dt){const s=story;if(s.jhold&&s.jug&&!s.jug.dead){s.jug.yaw=dirTo(s.jug.pos,P.pos)}
+ if(s.stage>=35&&s.stage<=36||s.stage===35){}
+ if(s.lines.length)return;s.t+=dt;
+ if(s.stage===31){refill3();const left=foes.filter(f=>!f.dead).length;if((left<=4&&s.t>6)||s.t>40){s.stage=32;s.t=0;for(const f of foes){f.dead=true;boom(f.pos,8)}foes=[];
+   dialog([['Імператор','Хтось помирає... але це не я.']],()=>{spawn('bd',[EM.pos[0],EM.pos[2]+110]);P.pos=[EM.pos[0]-8,EM.pos[1],EM.pos[2]-55];cam.yaw=0;s.ast=foes[foes.length-1];s.ast.pos=[EM.pos[0],34,EM.pos[2]+110];s.ast.hp=s.ast.max=900000;s.pt=0;s.ph=0;s.v=0;s.ram=0;say('Прилітає великий деструктор!',3)})}}
+ else if(s.stage===35)baseStage(dt);
+ if(s.torn)for(const c of s.torn){const g=ground(c.p[0],c.p[2])+3;if(c.p[1]>g||c.v[1]>0){c.v[1]-=60*dt;c.p=V.add(c.p,V.mul(c.v,dt));c.a+=c.w*dt;if(c.p[1]<=g){c.p[1]=g;c.v=[0,0,0];c.w=0;boom(c.p,8,[1,.6,.2]);sfx('boom')}}}
+ if(s.stage===31||s.stage===32||s.stage===34){if(P.hp<P.max*.2)P.hp=P.max*.2}}
+function refill3(){}
+function story3Solid(){const s=story;if(!s||s.m!==3)return;if(s.jhold&&s.jug)draw(MODELS.emp.parts[MODELS.emp.head].mesh,model(V.add(local(s.jug,[-4,5.5,7]),[0,-1.9,0]),s.jug.yaw,0,.6));if(s.torn&&MODELS.emp.claw)s.torn.forEach(c=>{const m=model(c.p,c.a,0,EM.d.scale);for(const j of(c.k===9?[MODELS.emp.head]:c.k===8?[MODELS.emp.leg[-1]]:MODELS.emp.claw.slice(c.k<0?0:3,c.k<0?3:6)))draw(MODELS.emp.parts[j].mesh,m)});if(s.hold&&EM.pm){const h=EM.pm[MODELS.emp.arm[-1]+1];if(h)draw(MODELS.emp.parts[MODELS.emp.head].mesh,mmul(h,model([-2.2,-3.3,.5],0,0,.6)))}for(const k of['duch','cru'])if(s[k])drawUnit(s[k],0);if(s.horde)for(const h of s.horde)drawUnit(h,0)}
+function story3Glow(){const s=story;if(!s||s.m!==3)return;if(s.inf)glow(EM.pos,EM.r*2.2,.35,1,.25,.5);if(s.stage===35&&s.ph>=7)for(let i=0;i<3;i++)glow([-30,10+i*3,22+i*3],2,s.ph===8&&Math.sin(TIME*8)>0?1:.3,1,.3,.9);
+ if(s.portal)for(let i=0;i<90;i++){const a=i*.2513+TIME*2,r=(i%3?10:7)+Math.sin(TIME*5+i);glow([s.portal[0]+Math.cos(a)*r,s.portal[1]+Math.sin(a)*r,s.portal[2]],i%3?3:5,.8,.3,1,.6)}}
+// ---------- сюжет, глава 4: «Заражений Імператор» (граємо за маленького агента-статиста з мечем і пушкою) ----------
+function initStory4(){
+ Object.assign(FOE,{eemp:{name:'Заражений Імператор',boss:true,hp:1e6,speed:30,scale:2.4,r:7,coin:0}});
+ const c=new Clay(),PU=[.42,.1,.7],PD=[.14,.05,.28],VI=[.75,.35,1],G=[.35,1,.25];
+ for(let i=0;i<10;i++){const a=i*.628,x=Math.cos(a),y=Math.sin(a);c.path([[x*1.9,1.6+y*1.9,-1.5],[x*3,1.6+y*3,-1.7]],[.2,.02],PU);c.ball([x*1.9,1.6+y*1.9,-1.5],.17,G,.9)}
+ for(const x of[-1,1]){c.box([x*1.9,2.35,.1],[.7,.22,.7],PU);c.limb([x*2.7,.3,.5],[x*2.9,-.6,2.3],.42,.32,PD);c.ring([x*2.9,-.6,2.4],.4,.1,VI);c.core([x*2.9,-.6,2.6],.34)}
+ MODELS.eemp={parts:MODELS.emp.parts.concat([{mesh:c.mesh(),piv:[0,0,0],parent:null}]),arm:MODELS.emp.arm};
+ const b=document.createElement('button');b.id='story4Btn';b.onclick=startStory4;$('storyBtn').parentNode.appendChild(b);storyButton4()}
+function storyButton4(){const b=$('story4Btn');if(!b)return;b.disabled=!save.m3;b.textContent=!save.m3?'Глава 4 «Заражений Імператор» (спершу пройди главу 3)':save.m4?'«Заражений Імператор» ✓ ще раз':'Глава 4 «Заражений Імператор»'}
+const act=(id,x,y,z,sc)=>{summon(P,id,1,1e9);const u=allies[allies.length-1];u.summon=false;u.still=true;u.announced=true;if(sc)u.d=Object.assign({},u.d,{scale:sc});u.pos=[x,y,z];return u};
+function startStory4(){if(!save.m3)return;audioOn();reset();started=true;running=true;$('menu').hidden=true;
+ P=B=makeAlly('rookie',0,0);P.w={1:'sword',[-1]:'gun'};P.announced=true;P.pos=[9,ground(0,0)+3,-14];allies=[P];cam.yaw=0;cam.pitch=.25;
+ story={m:4,stage:40,t:0,pt:0,ev:{},sq:[],lines:[],kills:0,noPay:!!save.m4};
+ const D=act('duke',-4,ground(0,0)+6,2);D.yaw=.8;story.D=D;const K=act('cmd',6,ground(0,0)+3,10);K.yaw=3.4;story.K=K;hud();
+ dialog([['Герцог','У нас найсильнішого титана заразили. Це Імператор.'],['Командир','Тобі не можна виходити!'],['Командир','Покращувачі встановили на ньому гармату Juggernaut, клонували її й поставили ще одну.'],['Герцог','Саме тому я мушу.']],()=>{
+  allies=[P,D];D.pos=[-60,26,10];P.pos=[0,6,-5];P.yaw=0;story.stage=41;story.pt=0;story.shield=1;
+  const E=fake('eemp',0,22,75,Math.PI);E.d=Object.assign({},E.d);story.E=E;story.Et=[0,22,75];story.Dt=[-20,24,10];story.Ct=null;story.bug=null;story.bug=local(E,[0,3.6,2.4]);hud()})}
+const lp=(u,t,k)=>{u.pos=V.add(u.pos,V.mul(V.sub(t,u.pos),Math.min(1,k)))};
+function story4Update(dt){const s=story;if(s.lines.length)return;s.t+=dt;if(s.stage!==41)return;s.pt+=dt;const E=s.E,D=s.D,T=s.pt;
+ const ev=(t,f)=>{if(T>=t&&!s.ev[t]){s.ev[t]=1;f()}};
+ if(P.hp<P.max*.3)P.hp=P.max*.3;
+ lp(E,s.Et,dt*2.2);lp(D,s.Dt,dt*3);E.yaw=dirTo(E.pos,D.pos);D.yaw=dirTo(D.pos,E.pos);
+ if(s.Ct){lp(s.C,s.Ct,dt*2);s.C.yaw=dirTo(s.C.pos,D.pos)}
+ if(s.Tt){lp(s.T,s.Tt,dt*2);s.T.yaw=dirTo(s.T.pos,E.pos)}
+ if(!s.cured)s.bug=local(E,[0,3.6+(s.pull||0)*3,2.4]);
+ ev(0,()=>{s.Dt=V.add(E.pos,[-12,-2,-16])});
+ ev(1.8,()=>{boom(E.pos,24,[1,.6,.2]);sfx('boom');s.Et=[0,22,110];E.pitch=.4;s.Dt=[-15,24,60];dialog([['Герцог','Імператоре, отямся!']],()=>{})});
+ ev(3,()=>{say('Прилетіли агенти, титани й страйдери та атакують покращеного Імператора!',4);const mk=(id,n,r0,r1,h)=>{for(let i=0;i<n;i++){const u=act(id,0,30,0);u.ang=R()*6.28;u.rad=r0+R()*(r1-r0);u.h=h*(R()-.3);s.sq.push(u)}};mk('agent',14,35,60,25);mk('strider',18,40,70,30);mk('klesh',8,45,75,30)});
+ if(T>3&&T<24)for(const u of s.sq){if(u.dead)continue;u.ang+=dt*.15;const g=ground(E.pos[0],E.pos[2]);lp(u,[E.pos[0]+Math.cos(u.ang)*u.rad,Math.max(g+4,E.pos[1]+u.h),E.pos[2]+Math.sin(u.ang)*u.rad-10],dt*2.5);u.yaw=dirTo(u.pos,E.pos);if(T<19&&R()<dt*1.2){u.recoil=1;zap(u.pos,E.pos,[.4,1,.8],1.2);boom(V.add(E.pos,[(R()-.5)*8,(R()-.5)*8,(R()-.5)*8]),4,[.4,1,.8])}}
+ ev(10,()=>{s.Et=V.add(D.pos,[0,0,10]);E.melee=1;say('Імператор нападає на Герцога!',3)});
+ ev(11.5,()=>{s.shield=0;boom(D.pos,22,[.4,.8,1]);sfx('boom');s.Dt=V.add(D.pos,[-25,-4,-25]);say('Імператор збив покращення та щит Герцога!',3)});
+ ev(13.5,()=>{zap(V.add(D.pos,[0,3,0]),E.pos,[1,.5,.15],6);boom(E.pos,26,[1,.5,.15]);sfx('boom');E.melee=0;say('Герцог стріляє з гармати Juggernaut!',2)});
+ ev(14.8,()=>{zap(V.add(D.pos,[0,3,0]),E.pos,[1,.5,.15],6);boom(E.pos,30,[1,.5,.15]);sfx('boom');s.Et=[E.pos[0],ground(E.pos[0],E.pos[2])+7,E.pos[2]];E.pitch=1.1;D.melee=1});
+ ev(17,()=>{s.C=fake('duch',90,45,170,Math.PI);s.Ct=[0,30,95];say('Прилетіла Герцогиня!',3)});
+ if(T>19&&T<24)s.sq.forEach((u,i)=>{if(!u.dead&&T>19+i*.08){u.dead=true;zap(s.C.pos,u.pos,[1,.2,.3],2);boom(u.pos,10,[1,.4,.2]);allies=allies.filter(a=>a!==u)}});
+ ev(24,()=>{s.Dt=V.add(E.pos,[0,2,-10]);s.pull=0});
+ if(T>24&&T<26.5)s.pull=Math.min(1,(T-24)/2);
+ ev(25.5,()=>{say('Герцог майже зняв паразита!',3)});
+ ev(26.5,()=>{s.pull=0;for(let i=0;i<3;i++)zap(s.C.pos,D.pos,[1,.2,.8],3);boom(D.pos,24,[1,.3,.8]);sfx('boom');s.Dt=[-60,32,30];say('Герцогиня відкинула Герцога лазерами!',3)});
+ ev(29,()=>{s.T=act('tv',-120,45,-30,3.3);s.Tt=[-40,26,20];say('Прилетів Телегром!',3)});
+ ev(30,()=>{s.Dt=V.add(s.Tt,[12,0,8])});
+ ev(31.5,()=>{say('Герцогиня переключилась на Телегрома!',3)});
+ if(T>31.5&&T<35&&s.T&&R()<dt*5){zap(s.C.pos,s.T.pos,[1,.2,.8],3);boom(s.T.pos,8,[1,.3,.8])}
+ ev(35,()=>{s.Dt=V.add(E.pos,[0,4,-10])});
+ ev(36.5,()=>{boom(E.pos,26,[1,.6,.2]);sfx('boom');s.Et=[0,40,150];E.pitch=-.5;say('Герцог б\'є Імператора, і той відлітає!',3)});
+ ev(38,()=>{const mk=[];for(let i=0;i<12;i++){const u=act('strider',E.pos[0]-30+i*5,28,E.pos[2]-60);u.ang=i*.52;mk.push(u)}s.sq2=mk;say('Страйдери стріляють проти-зараженими гарматами!',4)});
+ if(s.sq2&&T<46)for(const u of s.sq2){u.ang+=dt*.3;lp(u,[E.pos[0]+Math.cos(u.ang)*28,E.pos[1]+4,E.pos[2]+Math.sin(u.ang)*28-8],dt*2);u.yaw=dirTo(u.pos,E.pos);if(R()<dt*2){u.recoil=1;zap(u.pos,E.pos,[.3,1,1],1.4);boom(E.pos,5,[.3,1,1])}}
+ ev(45,()=>{s.Et=[E.pos[0],E.pos[1]-8,E.pos[2]];s.Dt=V.add(E.pos,[0,2,-14]);D.melee=1});
+ ev(47,()=>{zap(V.add(D.pos,[0,2,3]),local(E,[0,3.6,2.4]),[1,.8,.3],3);boom(E.pos,22,[1,.8,.3]);sfx('blade');say('Герцог встромляє меч у паразита!',3)});
+ ev(49,()=>{s.cured=true;s.bug=null;boom(E.pos,40,[.3,1,.95]);sfx('sonic');E.t='emp';E.pitch=0;E.id='emp';s.stage=42;
+  const first=!save.m4;save.m4=1;if(first)save.coins+=5500;persist();hud();
+  dialog([['Імператор','Герцогу... паразита знято. Дякую, брате.'],['Герцог','Ми разом, Імператоре.'],['Сюжет',first?'Главу «Заражений Імператор» пройдено: +5500 монет. Далі буде...':'Повторне проходження, без монет. Далі буде...']],()=>{reset();started=false;openMenu()})});
+}
+function story4Solid(){const s=story;if(!s||s.m!==4)return;if(s.E&&s.stage>=41)drawUnit(s.E,0);if(s.C)drawUnit(s.C,0)}
+function story4Glow(){const s=story;if(!s||s.m!==4)return;if(s.shield&&s.D&&s.stage===41)glow(s.D.pos,s.D.r*2.6,.3,.8,1,.35);if(s.E&&!s.cured&&s.stage===41)glow(s.E.pos,s.E.r*2.6,.6,.2,1,.22)}
+// ---------- сюжет, глава 5: «Лабораторія» (граємо за страйдера зі спецзагону) ----------
+function initStory5(){
+ const DK=[.16,.18,.26],MT=[.5,.52,.6],OR=[1,.55,.12],CY=[.3,.95,1],WH=[.9,.92,.96],GN=[.4,1,.5];
+ const sin=Math.sin,cos=Math.cos;
+ const mk=id=>{const parts=[];const pt=(piv,anim,f,parent)=>{const c=new Clay();f(c);parts.push({mesh:c.mesh(),piv,anim,parent});return parts.length-1};MODELS[id]={parts};return pt};
+ const AM=[.34,.36,.44];
+ const blade=(c,x,y0,y1,z,w,col)=>{c.limb([x,y0,z],[x,y1,z],w,w*.55,col,.95);c.limb([x,y0-.2,z],[x,y1+.3,z],w*.4,w*.3,WH,1);c.glows.push([[x,(y0+y1)/2,z],Math.abs(y1-y0)*.4])};
+ const fist=(c,p,r)=>{c.ball(p,r,MT);c.box([p[0],p[1]-r*.7,p[2]],[r*.8,r*.5,r*.7],DK);for(let k=-1;k<=1;k++)c.path([[p[0]+k*r*.5,p[1]-r*1.1,p[2]],[p[0]+k*r*.5,p[1]-r*1.8,p[2]+r*.3]],[r*.22,r*.14],DK)};
+ const spkDisk=(c,p,r)=>{c.ball(p,[r,r,r*.7],DK);c.ring([p[0],p[1],p[2]+r*.5],r*.92,r*.1,AM);c.ring([p[0],p[1],p[2]+r*.62],r*.7,r*.14,MT);c.ring([p[0],p[1],p[2]+r*.64],r*.42,r*.1,OR);c.ball([p[0],p[1],p[2]+r*.58],r*.28,[.1,.1,.14]);c.core([p[0],p[1],p[2]+r*.7],r*.2);c.glows.push([[p[0],p[1],p[2]+r*.7],r*.9])};
+ // голова-колонка: корпус, 3 кільця решітки, купол, вентиляційні щілини, антени, діодна смуга
+ const spkHead=(c,y,s)=>{c.box([0,y,0],[.66*s,.7*s,.52*s],DK);c.box([0,y,-.1*s],[.72*s,.62*s,.4*s],AM);for(const x of[-1,1]){c.box([x*.7*s,y,.05*s],[.07*s,.5*s,.4*s],MT);c.box([x*.4*s,y+.74*s,-.1*s],[.2*s,.07*s,.3*s],MT)}
+  c.ring([0,y,.52*s],.46*s,.08*s,MT);c.ring([0,y,.54*s],.33*s,.08*s,OR);c.ring([0,y,.56*s],.2*s,.06*s,MT);c.ball([0,y,.5*s],.14*s,[.08,.08,.12]);c.core([0,y,.6*s],.09*s);
+  c.box([0,y+.52*s,.5*s],[.5*s,.06*s,.05*s],CY,.95);c.glows.push([[0,y+.52*s,.55*s],.5*s]);
+  for(const x of[-1,1]){c.limb([x*.45*s,y+.7*s,-.1*s],[x*.75*s,y+1.4*s,-.2*s],.05*s,.025*s,OR);c.ball([x*.75*s,y+1.42*s,-.2*s],.07*s,OR,.9)}};
+ // тулуб і ноги: загальний каркас для малого та великого
+ const frame=(pt,big)=>{
+  pt([0,0,0],null,c=>{c.box([0,.25,0],[.64,.82,.4],DK);c.box([0,.55,.26],[.54,.4,.2],AM);c.ball([0,.6,.42],.3,OR,.5);c.core([0,.6,.62],.13);c.ring([0,.6,.5],.34,.06,MT);
+   for(let k=0;k<3;k++)c.box([0,-.1-k*.2,.3],[.4-k*.04,.07,.12],MT);c.box([0,-.65,0],[.6,.22,.4],AM);c.box([0,.95,-.05],[.78,.2,.45],AM);
+   // рюкзак зі стабілізатором і двома двигунами
+   c.box([0,.5,-.55],[.48,.6,.26],AM);for(const x of[-1,1]){c.limb([x*.28,.2,-.7],[x*.3,-.5,-.95],.17,.12,MT);c.core([x*.3,-.55,-.97],.1);c.glows.push([[x*.3,-.55,-.97],.45])}
+   if(big){c.box([0,.5,-.78],[.34,.4,.12],OR);}});
+  pt([0,1.2,0],(u,t)=>[sin(t*1.6)*.05,sin(t*.8)*.3,0],c=>{c.limb([0,1.1,0],[0,1.45,0],.2,.22,MT);spkHead(c,1.9,1)});
+  for(const s of[-1,1])pt([s*.32,-.5,0],(u,t)=>[u.move*.45+sin(t*2.4+s*2)*.12,0,0],c=>{c.ball([s*.32,-.55,0],.26,MT);c.limb([s*.32,-.5,0],[s*.38,-1.25,.12],.27,.22,DK);c.ball([s*.38,-1.3,.18],.24,AM);c.limb([s*.38,-1.3,.12],[s*.4,-2.0,0],.22,.17,DK);c.box([s*.4,-2.1,.25],[.3,.14,.5],MT);c.box([s*.4,-1.98,.62],[.22,.1,.12],OR)})};
+ for(const[id,kind]of[['spk',0],['spkb',1]]){const pt=mk(id),big=kind===1;
+  frame(pt,big);
+  for(const s of[-1,1]){
+   pt([s*.85,.85,0],(u,t)=>[sin(t*2+s)*.1-u.melee*(big&&s<0?1.5:.2)-(big&&s<0?0:u.aim*1.5),0,s*.08],c=>{c.box([s*.95,1.02,0],[.5,.2,.5],AM);spkDisk(c,[s*1.2,1.25,0],big?.72:.6);c.ball([s*.85,.85,0],.28,MT);c.limb([s*.85,.85,0],[s*1.0,0,.15],.24,.2,DK);c.ball([s*1.0,0,.15],.23,AM);
+    if(big)spkDisk(c,[s*1.3,.3,.32],.46);
+    c.limb([s*1.0,0,.15],[s*1.05,-.9,.4],.2,.17,DK);c.box([s*1.05,-.5,.3],[.2,.18,.26],MT);fist(c,[s*1.05,-1.05,.45],.25);
+    if(!big){c.box([s*1.38,-.5,.3],[.15,.5,.2],MT);c.limb([s*1.38,-.1,.3],[s*1.38,-1.9,.35],.17,.13,DK);c.limb([s*1.38,-1.0,.33],[s*1.38,-1.9,.35],.1,.08,CY,.95);c.ring([s*1.38,-1.95,.36],.17,.05,OR);c.core([s*1.38,-2.0,.36],.17);c.glows.push([[s*1.38,-2.0,.36],.8])}
+    else if(s<0)blade(c,s*1.05,-1.3,-6.2,.45,.28,[.4,.9,1]);
+    else{c.box([s*1.4,-.6,.45],[.2,.6,.25],MT);c.limb([s*1.4,-.2,.45],[s*1.4,-2.1,.5],.28,.2,DK);c.ring([s*1.4,-2.12,.5],.28,.08,OR);c.ring([s*1.4,-1.5,.5],.3,.05,MT);c.core([s*1.4,-2.2,.5],.2)}})}
+  MODELS[id].arm=null}
+ // Звукар-титан: броньований велетень, 3 колонки (2 на плечах + захисна на грудях), великий меч, 2 пушки Juggernaut
+ {const pt=mk('spkt');
+  pt([0,0,0],null,c=>{c.box([0,.45,0],[1,1.2,.62],DK);c.box([0,.9,.2],[.9,.55,.4],AM);c.box([0,-.05,.3],[.7,.35,.3],AM);for(let k=0;k<4;k++)c.box([0,-.55-k*.2,.28],[.55-k*.04,.08,.2],MT);c.box([0,-.9,0],[.85,.3,.55],MT);c.box([0,1.55,-.05],[1.1,.28,.6],AM);
+   c.core([0,.75,.5],.28);c.ring([0,.75,.56],.5,.07,CY);c.glows.push([[0,.75,.6],1.3]);
+   c.box([0,.6,-.7],[.7,.8,.35],AM);for(const x of[-1,1]){c.limb([x*.45,.5,-.95],[x*.5,-.9,-1.4],.28,.2,MT);c.core([x*.5,-.95,-1.42],.16);c.glows.push([[x*.5,-.95,-1.42],.8]);c.box([x*.45,1.1,-1.0],[.2,.6,.14],OR)}});
+  // третя колонка: щит над ядром
+  pt([0,.75,.75],(u,t)=>[0,0,sin(t*3)*.02+u.boomT*0],c=>{spkDisk(c,[0,.75,1.0],.95);c.ring([0,.75,.78],1.12,.1,OR);for(const x of[-1,1])c.box([x*1.05,.75,.85],[.1,.55,.2],MT)});
+  pt([0,1.7,0],(u,t)=>[sin(t*1.3)*.04,sin(t*.7)*.25,0],c=>{c.limb([0,1.55,0],[0,2.0,0],.36,.3,MT);c.ball([0,2.35,.05],.55,MT);c.box([0,2.3,.5],[.42,.11,.1],OR,.95);c.glows.push([[0,2.3,.55],.5]);c.box([0,2.6,0],[.4,.15,.5],AM);c.path([[0,2.7,-.1],[0,3.1,-.3],[0,3.4,-.2]],[.12,.1,.02],OR);c.box([.52,2.35,0],[.1,.3,.3],DK);c.box([-.52,2.35,0],[.1,.3,.3],DK)});
+  for(const s of[-1,1]){
+   pt([s*1.2,1.4,0],(u,t)=>[sin(t*1.7+s)*.1-u.melee*(s>0?1.8:.4)-u.aim*1.5,0,s*.1],c=>{c.box([s*1.4,1.85,0],[.85,.5,.8],AM);spkDisk(c,[s*1.55,2.6,0],.78);c.ball([s*1.25,1.4,0],.42,MT);c.limb([s*1.25,1.4,0],[s*1.55,-.1,.3],.4,.33,DK);c.ball([s*1.6,-.2,.35],.4,AM);c.limb([s*1.6,-.2,.35],[s*1.7,-1.8,.6],.33,.28,DK);c.box([s*1.7,-1.0,.5],[.3,.3,.4],MT);fist(c,[s*1.72,-2.1,.65],.5);
+    c.box([s*1.97,-1.4,.4],[.22,1.5,.3],MT);c.limb([s*1.95,-.2,.4],[s*1.98,-3.3,.5],.38,.3,[.25,.25,.3]);c.ring([s*1.98,-3.32,.5],.3,.08,OR);c.ring([s*1.97,-2.0,.45],.4,.07,MT);c.core([s*1.98,-3.45,.5],.26);
+    if(s>0)blade(c,s*1.75,-2.6,-10.2,.75,.5,[.4,.9,1])});
+   pt([s*.55,-.9,0],(u,t)=>[u.move*.45+sin(t*2+s*2)*.1,0,0],c=>{c.ball([s*.55,-.95,0],.45,MT);c.limb([s*.55,-.9,0],[s*.62,-2.2,.2],.42,.35,DK);c.ball([s*.62,-2.3,.3],.4,AM);c.limb([s*.62,-2.3,.2],[s*.62,-3.6,0],.36,.28,DK);c.box([s*.62,-3.7,.4],[.45,.2,.75],MT);c.box([s*.62,-3.55,.95],[.35,.14,.15],OR)})}}
+ // Звукар-страйдер: тіло й чотири довгі ноги Страйдера, величезна голова-колонка, багато лазерів і пушки по кутах
+ {const pt=mk('spks');
+  pt([0,0,0],null,c=>{c.ball([0,0,0],[.95,.85,1.15],CL);c.ball([0,-.45,0],[.7,.55,.8],CD);c.ball([0,.45,-.25],[.7,.55,.75],CD);c.ring([0,.05,1.05],.4,.1,CT);c.core([0,.05,1.08],.28);
+   // багато лазерів віялом на грудях
+   [-.9,-.6,-.3,.3,.6,.9].forEach((x,i)=>{const y=.1+(i<3?i:5-i)*.22;c.limb([x,y,.85],[x,y,2.5],.1,.07,CD);c.limb([x,y,1.6],[x,y,2.5],.06,.04,CT,.95);c.core([x,y,2.58],.07);c.glows.push([[x,y,2.58],.35])});
+   // пушки по кутах корпусу
+   for(const[x,y]of[[-1.25,.5],[1.25,.5],[-1.1,-.6],[1.1,-.6]]){c.ball([x,y,.7],.38,CD);c.limb([x,y,.8],[x,y,3.0],.26,.2,[.22,.22,.27]);c.ring([x,y,3.02],.26,.08,CS);c.core([x,y,3.12],.17);c.glows.push([[x,y,3.1],.55])}});
+  pt([0,.8,0],(u,t)=>[sin(t*1.5)*.04,sin(t*.8)*.22,0],c=>{c.limb([0,.7,-.1],[0,1.3,-.1],.45,.4,CL);c.box([0,2.2,-.1],[1.1,.95,.75],CD);c.box([0,2.2,-.25],[1.18,.85,.55],CL);for(const x of[-1,1]){c.box([x*1.22,2.2,.0],[.1,.8,.55],CS);c.limb([x*.7,3.1,-.2],[x*1.1,4.0,-.35],.07,.03,CS);c.ball([x*1.1,4.05,-.35],.11,CS,.9)}
+   c.ring([0,2.2,.72],.78,.12,CS);c.ring([0,2.2,.74],.56,.12,CT);c.ring([0,2.2,.76],.34,.1,CS);c.ball([0,2.2,.7],.22,[.06,.06,.1]);c.core([0,2.2,.86],.14);c.box([0,3.0,.7],[.8,.08,.06],CT,.95);c.glows.push([[0,3.0,.78],.8],[[0,2.2,.9],1.1])});
+  for(const[s,z,ph]of[[-1,.75,0],[1,.75,3.14],[-1,-.75,3.14],[1,-.75,0]])
+   pt([s*.65,-.3,z*.7],(u,t)=>[sin(t*3.4+ph)*(.1+u.move*.3)+u.move*.25,0,s*sin(t*1.7+ph)*.07],c=>{
+    c.path([[s*.65,-.3,z*.7],[s*1.75,-1,z*1.5]],[.4,.34],CL);c.ball([s*1.75,-1,z*1.5],.4,CT);
+    c.path([[s*1.75,-1,z*1.5],[s*2.05,-2.4,z*1.75],[s*1.8,-3.9,z*1.7]],[.46,.38,.05],CD)})}
+ // Вчений: малий, у білому халаті, світлі окуляри
+ {const pt=mk('sci');
+  pt([0,0,0],null,c=>{c.box([0,.3,0],[.5,.9,.32],WH);c.ball([0,1.4,.05],.34,[.85,.7,.6]);c.box([0,1.45,.3],[.34,.1,.08],GN,.95);c.limb([-.55,.8,0],[-.7,-.1,.3],.12,.1,WH);c.limb([.55,.8,0],[.7,-.1,.5],.12,.1,WH);c.ball([.72,-.15,.6],.14,[.85,.7,.6]);c.path([[-.25,-.5,0],[-.25,-1.7,.05]],[.15,.12],DK);c.path([[.25,-.5,0],[.25,-1.7,.05]],[.15,.12],DK);c.limb([0,1.7,0],[0,2.1,0],.04,.04,GN,.9);c.ball([0,2.15,0],.1,GN,1)})}
+ // Костюм вченого: великий мех із кабіною, клешнями, плечовими гарматами та лазерами ззаду
+ {const pt=mk('suit');
+  pt([0,0,0],null,c=>{c.box([0,.6,0],[1.6,1.5,1.1],[.28,.3,.38]);c.ball([0,2.5,.4],[.9,.8,.9],[.45,.85,.95],.35);c.ball([0,2.55,.5],.3,WH);c.ring([0,.7,1.12],.7,.15,OR);c.core([0,.7,1.2],.35);for(const x of[-1,1]){c.box([x*1.9,2.1,0],[.8,.5,.9],DK);c.limb([x*1.9,2.3,.2],[x*1.9,2.3,2.6],.35,.28,DK);c.core([x*1.9,2.3,2.7],.2);c.ring([x*.9,1.6,-1.2],.5,.12,OR);c.core([x*.9,1.6,-1.3],.25)}});
+  for(const s of[-1,1]){
+   pt([s*1.9,1.4,0],(u,t)=>[sin(t*1.5+s)*.1-u.melee,0,s*.1],c=>{c.limb([s*1.9,1.4,0],[s*2.3,-.6,.5],.5,.4,DK);c.ball([s*2.3,-.7,.6],.55,MT);c.path([[s*2.3,-1,.6],[s*2.7,-2.4,1],[s*2.1,-3.4,1.6]],[.3,.24,.06],MT);c.path([[s*2.3,-1,.6],[s*1.7,-2.4,1],[s*2.1,-3.4,1.6]],[.3,.24,.06],MT)});
+   pt([s*.8,-.8,0],(u,t)=>[u.move*.4+sin(t*2+s)*.1,0,0],c=>{c.limb([s*.8,-.8,0],[s*.95,-3.2,.1],.55,.45,[.28,.3,.38]);c.box([s*.95,-3.5,.4],[.7,.25,1],DK)})}}
+ Object.assign(ALLY,{spks:{name:'Звукар-страйдер',hp:5200,speed:30,scale:1.3,r:3.6,info:'',a:[{n:'Лазери',cd:.18,t:'laser',dmg:26},{n:'Пушки',key:'q',cd:.45,t:'gun',mz:'spksG',dmg:150},{n:'Звук',key:'e',cd:4,t:'ssound',dmg:260,r:60}]},spk:{name:'Звукар',hp:520,speed:26,scale:.8,r:1.8,info:'Лазери з рук і колонки на плечах: звук відкидає ворогів і завдає шкоди.',a:[{n:'Лазери',cd:.2,t:'laser',dmg:20},{n:'Звук',key:'q',cd:3,t:'ssound',dmg:60,r:40}]},spkb:{name:'Великий Звукар',hp:2400,speed:24,scale:1.6,r:3.6,info:'Колонки на плечах і руках, меч на одній руці, пушка на іншій.',a:[{n:'Пушка',cd:.4,t:'gun',dmg:70},{n:'Меч',key:'q',cd:.45,t:'sblade',dmg:260,r:12},{n:'Звук',key:'e',cd:4,t:'ssound',dmg:180,r:55}]},spkt:{name:'Звукар-титан',hp:15000,speed:30,scale:2.6,r:7,noCd:true,info:'Три колонки, одна захищає ядро. Гіперзвук вбиває й відкидає, звук відбиває снаряди, великий меч, 2 пушки Juggernaut.',a:[{n:'Пушки Juggernaut',cd:.22,t:'gun',dmg:330},{n:'Великий меч',key:'q',cd:.4,t:'sblade',dmg:2600,r:26},{n:'Гіперзвук',key:'e',cd:5,t:'sonic',dmg:1500}]}});
+ Object.assign(FOE,{sci:{name:'Вчений',hp:5000,speed:14,scale:1.1,r:1.8,coin:0,range:30,cd:2,dmg:5},suit:{name:'Костюм вченого',hp:90000,speed:14,scale:3.6,r:9,coin:0,range:40,cd:2,dmg:5}});
+ const b=document.createElement('button');b.id='story5Btn';b.onclick=startStory5;$('storyBtn').parentNode.appendChild(b);storyButton5()}
+function storyButton5(){const b=$('story5Btn');if(!b)return;b.disabled=!save.m4;b.textContent=!save.m4?'Глава 5 «Лабораторія» (спершу пройди главу 4)':save.m5?'«Лабораторія» ✓ ще раз':'Глава 5 «Лабораторія»'}
+function startStory5(){if(!save.m4)return;audioOn();reset();started=true;running=true;$('menu').hidden=true;
+ const g=ground(0,0);P=B=makeAlly('strider',0,0);P.announced=true;P.pos=[-4,g+4,-22];allies=[P];cam.yaw=0;cam.pitch=.2;
+ story={m:5,stage:50,t:0,pt:0,ev:{},lines:[],kills:0,noPay:!!save.m5,agents:[]};const s=story;
+ s.S2=act('strider',5,g+4,-24);s.S2.yaw=0;
+ s.Sc=fake('sci',0,g+3,26,Math.PI);s.Sct=s.Sc.pos.slice();
+ hud();
+ dialog([['Сюжет','Кілька спецзагонів знайшли базу Астро й увірвалися всередину. Ворогів перебито, з усього загону лишилося двоє страйдерів. Ми граємо за одного з них.'],['Вчений','Ну ось і ви. Усіх ваших я вже поранив. Тепер — вас двох.']],()=>{story.pt=0;story.stage=51;hud()})}
+function story5Update(dt){const s=story;if(s.lines.length)return;s.t+=dt;if(s.stage<51||s.stage>52)return;s.pt+=dt;const T=s.pt,g=ground(0,0);
+ const ev=(t,f)=>{if(T>=t&&!s.ev[t]){s.ev[t]=1;f()}};
+ if(P.hp<P.max*.3)P.hp=P.max*.3;
+ const L=(u,t,k)=>{if(u&&t)lp(u,t,k)};
+ L(s.Sc,s.Sct,dt*3);L(s.suit,s.suitT,dt*1.6);L(s.Em,s.Emt,dt*2);L(s.Dk,s.Dkt,dt*2);L(s.Ti,s.Tit,dt*2);
+ if(s.Sc&&s.Sc.yaw!==undefined&&!s.carry)s.Sc.yaw=dirTo(s.Sc.pos,P.pos);
+ if(s.suit)s.suit.yaw=s.suitYaw!==undefined?s.suitYaw:dirTo(s.suit.pos,P.pos);
+ if(s.carry&&s.Sc){const h=s.carry;s.Sct=null;s.Sc.pos=V.add(h.pos,s.carryOff||[0,-4,6])}
+ // 1. вчений б'є по двох
+ if(T<4&&R()<dt*3){const t=R()<.5?P:s.S2;zap(local(s.Sc,[0,.6,1]),t.pos,[.5,1,.4],1.2);boom(t.pos,5,[.5,1,.4])}
+ ev(.5,()=>say('Вчений сильно ранить усіх і готується добити двох страйдерів!',3.5));
+ // 2. вибивають двері, звукарі звуком відправляють вченого в стіну
+ ev(4,()=>{const door=[0,g+8,-34];boom(door,40,[1,.6,.2]);sfx('boom');s.spk=[];const big=act('spkb',0,g+8,-36);s.big=big;for(let i=0;i<5;i++)s.spk.push(act('spk',-14+i*7,g+7,-40-(i%2)*4));s.spk.push(big);
+  s.spk.forEach((u,i)=>{u.tg=[(i-2.5)*7,g+7,-14]});s.sonic=1;say('Двері вибито! Це загін Звукарів!',3)});
+ if(T>4&&T<7&&s.spk)for(const u of s.spk){lp(u,u.tg,dt*2);u.yaw=0}
+ ev(6,()=>{sfx('sonic');for(let i=0;i<4;i++)boom(V.add(s.Sc.pos,[0,2,-8-i*4]),18+i*6,[.4,.8,1]);s.Sct=[0,g+12,56];s.Sc.pitch=.6;say('Звуковий удар відправляє вченого в стіну!',3)});
+ ev(7.5,()=>{s.chg=1;say('Великий Звукар заряджає лазер на руці!',3)});
+ // 3. розкривається підлога, вчений вилітає в костюмі
+ ev(10,()=>{s.hole=[0,g+.3,40];s.Sc.pitch=0;s.Sct=[0,g-18,40];boom(s.hole,30,[1,.5,.1]);sfx('boom');say('Підлога розкривається! Вчений пірнає вниз...',3)});
+ ev(12.5,()=>{s.Sc.hidden=true;s.suit=fake('suit',0,g-16,40,Math.PI);s.suitT=[0,g+26,44];boom(s.hole,40,[1,.5,.1]);sfx('boom');say('Вчений вилітає з величезним костюмом!',3)});
+ ev(14.5,()=>{s.chg=0;s.ag=[];for(let i=0;i<4;i++){const a=act('agent',(i-1.5)*5,g+10,10);s.ag.push(a)}s.suit.melee=.8;s.suitT=[0,g+24,10];say('Костюм хапає агентів і летить на нас!',3)});
+ if(T>14.5&&T<19&&s.ag&&s.suit)s.ag.forEach((a,i)=>{lp(a,V.add(s.suit.pos,[(i-1.5)*3.4,-3,6]),dt*6)});
+ ev(18,()=>{s.suit.melee=0;s.suitYaw=0;s.suitT=[0,g+26,30];say('Вчений розвертається й заряджає лазери ззаду...',3)});
+ ev(20,()=>{s.suitYaw=0;for(const a of s.ag||[]){boom(a.pos,6,[1,.4,.2]);allies=allies.filter(x=>x!==a)}s.ag=null;say('Відкриваються лазери на спині костюма!',3);s.bk=1});
+ if(T>20&&T<22&&s.suit&&R()<dt*8)zap(V.add(s.suit.pos,[(R()-.5)*6,3,-8]),V.add(s.suit.pos,[(R()-.5)*40,-10,-70]),[1,.2,.2],3);
+ // 4. звукарі пробурюють дірку в костюмі
+ ev(22,()=>{s.bk=0;s.drill=1;s.suitYaw=Math.PI;s.spk.forEach((u,i)=>{u.dt=[ (i-2.5)*3,g+24+(i%3)*3,s.suit.pos[2]-10+(i%2)*4]});say('Звукарі летять у костюм і буравлять у ньому дірку!',3.5)});
+ if(T>22&&T<27&&s.spk&&s.suit)for(const u of s.spk){lp(u,V.add(s.suit.pos,[(u.dt[0]),(u.dt[1]-s.suit.pos[1]),-9]),dt*3);u.yaw=Math.PI/2*0+dirTo(u.pos,s.suit.pos);if(R()<dt*4){zap(u.pos,V.add(s.suit.pos,[0,3,-3]),[.4,.9,1],1.6);boom(V.add(s.suit.pos,[(R()-.5)*6,2+(R()-.5)*4,-4]),6,[1,.6,.2])}}
+ ev(27,()=>{s.drill=0;s.hole2=1;boom(s.suit.pos,40,[1,.6,.2]);sfx('boom');s.Sc.hidden=false;s.Sc.pos=V.add(s.suit.pos,[0,3,-3]);s.Sct=V.add(s.suit.pos,[0,6,-34]);s.suitT=[s.suit.pos[0],g+4,s.suit.pos[2]];say('Звукарі викидають вченого з костюма!',3)});
+ ev(29,()=>{s.suit.dead=true;boom(s.suit.pos,60,[1,.5,.2]);sfx('boom');s.suit=null;s.hole2=0;s.Sct=[0,g+60,40];s.roof=1;say('Вчений тікає крізь дах!',3)});
+ // 5. Імператор ловить і давить, віддає Герцогу, той спалює
+ ev(31,()=>{s.stage=52;s.Em=act('emp',0,g+170,60);s.Emt=[0,g+60,44];say('Імператор!',2)});
+ ev(33,()=>{s.carry=s.Em;s.carryOff=[0,-2,9];s.Emt=[0,g+55,44];boom(s.Em.pos,20,[.6,.6,1]);sfx('boom');say('Імператор ловить і здавлює вченого!',3);s.Dk=act('duke',40,g+90,90);s.Dkt=[14,g+56,50]});
+ ev(36,()=>{s.carry=s.Dk;s.carryOff=[0,-1,8];say('Імператор віддає вченого Герцогу!',3)});
+ if(T>37&&T<41&&s.Dk){s.Dk.melee=1;zap(V.add(s.Dk.pos,[0,2,3]),s.Sc.pos,[1,.5,.1],3);if(R()<dt*12)boom(V.add(s.Sc.pos,[(R()-.5)*4,(R()-.5)*4,(R()-.5)*4]),6,[1,.5,.1])}
+ ev(37,()=>say('Герцог спалює вченого!',3));
+ // 6. новий титан бере вченого, б'є, підкидає і б'є об землю
+ ev(41,()=>{s.Dk.melee=0;s.Ti=act('spkt',-90,g+40,10);s.Tit=[-14,g+36,30];s.carry=null;s.Sct=[s.Dk.pos[0],s.Dk.pos[1]-6,s.Dk.pos[2]];say('Новий титан із колонками: Звукар-титан!',4)});
+ ev(44,()=>{s.carry=s.Ti;s.carryOff=[2,-3,8];s.Sct=null;s.Ti.melee=1;say('Звукар-титан бере вченого в руки й починає бити!',3)});
+ if(T>44&&T<49&&s.Ti&&R()<dt*6){s.Ti.melee=R()<.5?1:0;boom(V.add(s.Sc.pos,[(R()-.5)*4,(R()-.5)*3,(R()-.5)*4]),9,[.4,.8,1]);sfx('boom')}
+ ev(49,()=>{s.carry=null;s.Sct=V.add(s.Sc.pos,[0,40,0]);say('Титан підкидає вченого вгору!',3)});
+ ev(51,()=>{s.Sct=[s.Sc.pos[0],g+2,s.Sc.pos[2]];s.Ti.melee=1;s.Tit=V.add(s.Tit,[0,-8,0])});
+ ev(52.2,()=>{boom(s.Sc.pos,60,[1,.7,.3]);sfx('boom');s.Sc.pitch=1.4;s.stage=53;
+  const first=!save.m5;save.m5=1;if(first)save.coins+=5500;persist();hud();
+  dialog([['Звукар-титан','Лабораторію зачищено.'],['Страйдер','Місію виконано.'],['Сюжет',first?'Главу «Лабораторія» пройдено: +5500 монет. Далі буде...':'Повторне проходження, без монет. Далі буде...']],()=>{reset();started=false;openMenu()})});
+}
+function story5Solid(){const s=story;if(!s||s.m!==5)return;if(s.Sc&&!s.Sc.hidden)drawUnit(s.Sc,0);if(s.suit)drawUnit(s.suit,0)}
+function story5Glow(){const s=story;if(!s||s.m!==5)return;
+ if(s.hole){for(let i=0;i<60;i++){const a=i*.1047+TIME,r=12+Math.sin(TIME*4+i)*1.5;glow([s.hole[0]+Math.cos(a)*r,s.hole[1]+1,s.hole[2]+Math.sin(a)*r],2.5,1,.5,.15,.6)}}
+ if(s.chg&&s.big)glow(local(s.big,[1.1*s.big.d.scale,-.3*s.big.d.scale,2.3*s.big.d.scale]),2+Math.sin(TIME*10)*.7,.4,.95,1,.9);
+ if(s.bk&&s.suit)for(const x of[-1,1])glow(local(s.suit,[x*.9*s.suit.d.scale,1.6*s.suit.d.scale,-1.3*s.suit.d.scale]),3.5,1,.2,.2,.9);
+ if(s.hole2&&s.suit)glow(V.add(s.suit.pos,[0,3,-4]),4,1,.7,.2,.9);
+ if(s.roof)glow([0,ground(0,0)+30,40],14,1,1,1,.12)}
+
+// ---------- сюжет, глава 6: «Фінальна битва» ----------
+function initStory6(){const b=document.createElement('button');b.id='story6Btn';b.onclick=startStory6;$('storyBtn').parentNode.appendChild(b);storyButton6()}
+function storyButton6(){const b=$('story6Btn');if(!b)return;const ok=!!save.m5;b.disabled=!ok;b.textContent=!save.m5?'Глава 6 «Фінальна битва» (спершу пройди главу 5)':save.m6?'«Фінальна битва» ✓ ще раз':'Глава 6 «Фінальна битва»'}
+function startStory6(){if(!save.m5)return;MODELS.strider2=MODELS.strider;MUZZLE.strider2=MUZZLE.strider;audioOn();reset();started=true;running=true;$('menu').hidden=true;
+ const g=ground(0,0);
+ // граємо за покращеного страйдера: більше HP, більші лазери й пушки
+ P=B=makeAlly('strider2',0,0);P.announced=true;P.pos=[0,g+6,-40];P.max=P.hp=Math.round(P.max*4);allies=[P];cam.yaw=0;cam.pitch=.25;
+ story={m:6,stage:60,t:0,pt:0,ev:{},lines:[],kills:0,noPay:!!save.m6,sq:[]};
+ const s=story;
+ const E=makeAlly('emp',0,0);E.announced=true;E.still=true;E.inv=true;E.pos=[0,g+10,40];E.yaw=Math.PI;E.hp=E.max;allies.push(E);s.E=E;
+ const D=fake('duch',0,60,230,Math.PI);D.inv=true;D.phase=9;s.D=D;
+ hud();
+ dialog([['Сюжет','Ти — маленький Страйдер. Імператор вийшов на бій із Герцогинею.'],['Імператор','Вона летить сюди. Тримайся позаду!']],()=>{story.pt=0;story.stage=61;hud()})}
+function story6Update(dt){const s=story;if(s.lines.length)return;s.t+=dt;if(s.stage!==61)return;s.pt+=dt;const T=s.pt,D=s.D,E=s.E,g=ground(0,0);
+ const ev=(t,f)=>{if(T>=t&&!s.ev[t]){s.ev[t]=1;f()}};
+ const dEm=()=>dirTo(D.pos,E.pos);
+ // 1) Герцогиня прилітає й б'ється з Імператором
+ if(T<5){D.pos=V.add(D.pos,V.mul(V.sub([18,g+16,52],D.pos),Math.min(1,dt*1.3)));D.yaw=dEm()}
+ ev(.5,()=>say('Герцогиня прилетіла!',2.5));
+ if(T>=5&&T<15){D.yaw=dEm();E.yaw=dirTo(E.pos,D.pos);D.pos=[18+Math.sin(T*2)*6,g+16+Math.sin(T*3)*2,52];D.melee=1;E.melee=1;E.hit=.2;
+  E.hp=Math.max(1,E.max*(1-(T-5)/10));
+  if(Math.floor(T*4)!==s.fx){s.fx=Math.floor(T*4);zap(V.add(D.pos,[0,3,0]),E.pos,[1,.3,.3],4);boom(E.pos,10,[1,.4,.2])}}
+ ev(5,()=>say('Герцогиня знімає все HP Імператору!',3));
+ // 2) Імператор падає, встає й отримує покращення
+ ev(15,()=>{E.hp=1;E.pitch=1.1;E.melee=0;boom(E.pos,24,[1,.4,.2]);sfx('boom');
+  dialog([['Імператор','Ти думаєш, це все? А тепер — без жартів!']],()=>{s.pt=Math.max(s.pt,15.1)})});
+ ev(16,()=>{E.pitch=0;E.hp=E.max;E.d=Object.assign({},E.d,{scale:E.d.scale*1.15,r:E.d.r*1.15});E.r=E.d.r;
+  for(let i=0;i<6;i++)boom(V.add(E.pos,[(R()-.5)*30,R()*14,(R()-.5)*30]),14,[.4,.9,1]);sfx('core');
+  say('Прилітають покращення: набагато кращі клешні та мечі!',4)});
+ // 3) притягує й б'є енергомечем
+ ev(19,()=>{s.pull=T;whip(V.add(E.pos,[0,6,0]),D.pos);say('Імператор притягує Герцогиню!',3)});
+ if(s.pull!=null&&T>=s.pull&&T<s.pull+3){const k=Math.min(1,(T-s.pull)/1.2);D.pos=V.add(D.pos,V.mul(V.sub(V.add(E.pos,[0,2,14]),D.pos),k*.2));D.yaw=dEm()}
+ if(s.pull!=null&&T>=s.pull+1.3&&T<s.pull+3.2){E.yaw=dirTo(E.pos,D.pos);E.melee=1;if(Math.floor(T*6)!==s.fx2){s.fx2=Math.floor(T*6);for(let i=0;i<3;i++)boom(V.add(D.pos,[(R()-.5)*8,R()*6,(R()-.5)*8]),10,[1,.15,.15]);zap(E.pos,D.pos,[.25,.55,1],6);D.hit=.2}}
+ ev(23,()=>{s.fly=T;boom(D.pos,30,[1,.2,.2]);sfx('boom');dialog([['Герцогиня','Ви всі помрете!']],()=>{})});
+ if(s.fly!=null&&!s.gone){D.pos=V.add(D.pos,[0,60*dt,150*dt]);if(T>s.fly+3){s.gone=1;foes=foes.filter(f=>f!==D)}}
+ // 4) прилітає флот
+ if(s.gone&&!s.spawned){s.spawned=1;s.fleetAt=T;E.still=false;boom(E.pos,30,[1,.2,.2]);
+  const sp=(t,n,d0,d1,k=1.5)=>{for(let i=0;i<n;i++){const a=R()*6.28,d=d0+R()*(d1-d0);spawn(t,[E.pos[0]+Math.cos(a)*d,E.pos[2]+Math.sin(a)*d]);const f=foes[foes.length-1];f.hp=f.max=f.max*k}};
+  sp('cru',16,100,160);sp('obl',14,100,160);sp('big',4,130,170);sp('d1',10,70,120);sp('d2',10,70,120);
+  say('Прилітає купа покращених крейсерів, облівіліаторів і великих деструкторів!',4)}
+ const F=s.fleetAt;
+ // 5) величезний ворог ламає броню Імператора
+ if(F!=null&&!s.giantSpawned&&T>=F+5){s.giantSpawned=1;const a=R()*6.28;spawn('ast',[E.pos[0]+Math.cos(a)*90,E.pos[2]+Math.sin(a)*90]);const G=foes[foes.length-1];G.inv=true;s.G=G;say('Прилетів величезний ворог!',3)}
+ if(s.G&&!s.giantHit&&T>=F+8){s.giantHit=1;E.hit=1;E.pitch=.5;boom(E.pos,24,[1,.4,.2]);for(const x of[-1,1])zap(V.add(s.G.pos,[x*6,4,0]),E.pos,[1,.2,.2],8);sfx('boom');say('Ворог зрізав мечем броню, лазери й ногу Імператора!',4)}
+ // 6) Імператор кидає його клешнею й вбиває
+ if(s.G&&!s.giantKill&&T>=F+12&&!s.G.dead){s.giantKill=T;E.pitch=0;E.claw=1;whip(V.add(E.pos,[0,6,0]),s.G.pos);say('Імператор клешнею кидає ворога на землю!',3)}
+ if(s.giantKill!=null&&!s.G.dead){const k=Math.min(1,(T-s.giantKill)/1.5);s.G.pos=V.add(s.G.pos,V.mul(V.sub([E.pos[0]+10,g+2,E.pos[2]+30],s.G.pos),Math.min(1,dt*3)));
+  if(T>=s.giantKill+1.6){s.G.inv=false;s.G.dead=true;boom(s.G.pos,60,[.3,1,.85]);sfx('boom');E.pitch=0;
+   say('Ворога вбито! Крейсери нападають, а на допомогу летять союзники!',4);
+   const k0=allies.length;squad([['tv',1,1],['duke',1,1],['spkt',1,1],['strider2',10,.6]]);
+   allies.slice(k0).forEach((u,i)=>{u.announced=true;u.max=Math.round(u.max*2);u.hp=u.max;const a=i*.9;u.pos=[clamp(P.pos[0]+Math.cos(a)*40,-SIZE,SIZE),ground(P.pos[0],P.pos[2])+4,clamp(P.pos[2]+Math.sin(a)*40,-SIZE,SIZE)];boom(u.pos,8,[.3,1,.85])})}}
+ const left=()=>foes.filter(f=>!f.dead&&!f.d.minion).length;
+ if(s.giantKill!=null&&T>=s.giantKill+8&&left()===0&&!s.won){s.won=true;const first=!save.m6;save.m6=1;if(first)save.coins+=5500;persist();hud();
+  dialog([['Сюжет',first?'Главу «Фінальна битва» пройдено: +5500 монет. Кінець.':'Повторне проходження, без монет. Кінець.']],()=>{reset();started=false;openMenu()})}
+}
+function grantAllUnits(){if(save.allUnitsGrant2)return;for(const k of Object.keys(ALLY))if(!ALLY[k].hidden)save.lv[k]=1;for(const k of['spkb','spkt','spks','spk'])if(ALLY[k])save.lv[k]=1;save.allUnitsGrant2=1;persist()}
+function story6Boss(f,u,dt){if(f.t==='duch')return;if(f.t==='ast')return astAI(f,u,dt);return duchAI(f,u,dt)}
+
+// ---------- гра ----------
+const $=id=>document.getElementById(id),R=Math.random,SIZE=260,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ALLY={
+ rookie:{name:'Агент',hp:380,speed:23,scale:0.65,r:1.6,warpCd:7,info:'Початковий юніт. Таранить деструктора й забирає меч або пушку. Прокачується в лоббі.',
+  a:[{n:'Пушка',cd:.35,t:'rfire',dmg:30},{n:'Меч',key:'q',cd:.5,t:'rsword',dmg:90}]},
+ iobl:{name:'Заражений облівіліатор',hidden:true,hp:900,speed:14,scale:2.2,r:6.5,info:'',a:[{n:'Гармати',cd:.5,t:'blaster',dmg:90}]},
+ strider:{name:'Страйдер',hp:420,speed:26,scale:0.7,r:1.9,info:'Лазери, пушки, політ.',
+  a:[{n:'Лазер',cd:.17,t:'laser',dmg:15},{n:'Пушки',key:'q',cd:2.2,t:'cannon',dmg:75},{n:'Залп',key:'e',cd:8,t:'volley',dmg:40}]},
+ klesh:{name:'Титан',hp:800,speed:21,scale:0.95,r:2.6,info:'Сильні заряди з рук, постріл з ядра, клешні.',
+  a:[{n:'Заряди',cd:.55,t:'charge',dmg:70},{n:'Клешні',key:'q',cd:1.1,t:'claw',dmg:190},{n:'Ядро',key:'e',cd:7,t:'beam',dmg:330}]},
+ duke:{name:'Герцог',hp:6000,speed:40,scale:2,r:6,noCd:true,info:'Ближній бій мечами без перезарядки, кидок мечів, клешні, лазери біля голови, ядро б’є по 10 цілях.',
+  a:[{n:'Лазери',cd:.14,t:'laser',dmg:140},{n:'Удар меча',key:'q',cd:.3,t:'dsword',dmg:1200},{n:'Ядро ×10',key:'e',cd:6,t:'core10',dmg:1800},{n:'Очі',key:'g',cd:1.5,t:'eyes',dmg:300},{n:'Кидок мечів',key:'t',cd:3,t:'swords',dmg:1200},{n:'Клешні',key:'z',cd:2,t:'dclaw',dmg:1500}]},
+ emp:{name:'Імператор',hp:7200,speed:40,scale:2.4,r:8.4,warpCd:.9,info:'Сильніший за Герцога: меч, лазери, ядро, очі, великі клешні, плечові гармати захоплення.',
+  a:[{n:'Лазери',cd:.14,t:'laser',dmg:952},{n:'Меч',key:'q',cd:2,t:'esword',dmg:14160},{n:'Ядро',key:'e',cd:6,t:'core10',dmg:10638},{n:'Очі',key:'g',cd:1.5,t:'eyes',dmg:1770},{n:'Захват',key:'t',cd:5,t:'grab',dmg:5000},{n:'Клешні',key:'z',cd:3,t:'bigclaw',dmg:9000}]},
+ tv:{name:'Телегром',hp:3200,speed:36,scale:1.7,r:4.8,warpCd:1.1,info:'Колонки на плечах (лазери, гіперзвук), здвоєні мегапушки, меч, авто-щит, летючі екрани з лазерами.',
+  a:[{n:'Мегапушки',cd:.55,t:'mega',dmg:300},{n:'Меч',key:'q',cd:1.2,t:'sword',dmg:700},{n:'Екрани',key:'e',cd:13,t:'drones',dmg:45},{n:'Гіперзвук',key:'g',cd:20,t:'sonic',dmg:600}]},
+ cmd:{name:'Командир',hp:750,speed:25,scale:0.45,r:1.2,info:'Викликає Титанів, спецзагін, Телегрома (якщо він є в інвентарі) та ремонтний загін і бере контроль над ними.',
+  a:[{n:'Бластер',cd:.22,t:'blaster',dmg:28},{n:'Титани',key:'q',cd:35,t:'callT',dmg:0},{n:'Спецзагін',key:'e',cd:28,t:'callS',dmg:0},{n:'Телегром',key:'g',cd:90,t:'callTV',dmg:0},{n:'Ремонт',key:'t',cd:30,t:'callM',dmg:0}]}
+};
+// заражені: ті самі вбиті вороги, але за Альянс
+const inf_=(name,hp,speed,scale,r,t,cd,dmg)=>({name,hidden:true,infected:true,hp,speed,scale,r,info:'',a:[{n:'Атака',cd,t,dmg}]});
+Object.assign(ALLY,{i_d1:inf_('Заражений деструктор (мечі)',260,22,1,2,'claw',.9,70),i_d2:inf_('Заражений деструктор (пушки)',220,18,1,2,'blaster',.6,40),
+ i_obl:ALLY.iobl,i_cru:inf_('Заражений крейсер',1500,10,3.4,12.5,'blaster',.7,70),i_big:inf_('Заражений великий крейсер',9000,7,6,21,'blaster',.8,220)});
+delete ALLY.iobl;ALLY.i_obl.infected=true;
+const FOE={
+ d1:{name:'Деструктор (мечі)',hp:120,speed:17,scale:1,r:2,coin:8,range:4.5,cd:1.1,dmg:16},
+ d2:{name:'Деструктор (пушки)',hp:100,speed:12,scale:1,r:2,coin:10,range:45,cd:2,dmg:13},
+ obl:{name:'Облівіліатор',hp:650,speed:9,scale:2.2,r:6.5,coin:35,range:65,cd:1.5,dmg:9},
+ big:{name:'Великий крейсер',hp:9000,speed:5,scale:6,r:21,coin:200,range:110,cd:2.4,dmg:30},
+ cru:{name:'Крейсер',hp:1100,speed:7,scale:3.4,r:12.5,coin:60,range:85,cd:2.2,dmg:12}
+};
+Object.assign(FOE,{bd:{name:'Великий деструктор',boss:true,hp:900000,speed:30,scale:2,r:4,coin:0},
+ duch:{name:'Герцогиня',boss:true,hp:60000,speed:30,scale:1.45,r:4.6,coin:1000},
+ jug:{name:'Juggernaut',boss:true,hp:110000,speed:46,scale:1.8,r:7,coin:2500},
+ lz:{name:'Літаючий лазер',minion:true,hp:320,speed:26,scale:1.2,r:2,coin:5}});
+const KEY='strider-alliance-v2';
+let save={coins:100,lv:{rookie:1},best:0,sel:'rookie'};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.lv)save=s}catch(e){}
+if(!save.rollback75){const b=save.best||0,st=['trap','m2','m3','m4','m5','m6'].filter(k=>save[k]).length,legit=2000+5500*st+1.5*(20*b+2.5*b*(b+1)+30*(b*b+3*b));if(save.coins>75000&&save.coins>legit)save.coins=25000;save.rollback75=1}
+save.lv.rookie=1;if(!save.cmdOnlyCrate){delete save.lv.cmd;save.cmdOnlyCrate=1;save.cmdLv=0}save.rook=save.rook||{sword:0,gun:false};save.cfg=save.cfg||{g:'duke',t:'emp'};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+const ground=(x,z)=>{const k=clamp((Math.hypot(x,z)-30)/50,0,1);return k*(5*Math.sin(x*.035)*Math.cos(z*.028)+2.5*Math.sin(x*.09+z*.07))};
+let world,rocks=[];
+function buildWorld(){const c=new Clay(),N=96,E=SIZE+120;
+ let seed=7;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=(a,b)=>{const x=-E+a*2*E/N,z=-E+b*2*E/N;return[x,ground(x,z)+(Math.max(0,Math.hypot(x,z)-SIZE))*.45,z]};
+  const a=q(i,j),b=q(i+1,j),d=q(i,j+1),f=q(i+1,j+1);
+  for(const t of[[a,d,b],[b,d,f]]){let n=V.norm(V.cross(V.sub(t[1],t[0]),V.sub(t[2],t[0])));const k=.85+rr()*.2+t[0][1]*.012;
+   const grid=(i%8==0||j%8==0)?.85:1;for(const p of t)c.d.push(...p,...n,.50*k*grid,.58*k*grid,.72*k*grid,0)}}
+ for(let i=0;i<90;i++){const a=rr()*6.28,d=35+rr()*(SIZE-40),x=Math.cos(a)*d,z=Math.sin(a)*d,y=ground(x,z),s=2+rr()*4;
+  if(i%5==0){const ic=[.45,.8,1];for(let k=0;k<3;k++){const ang=k*2.1,h=14+rr()*14;c.limb([x,y,z],[x+Math.cos(ang)*(2+k),y+h,z+Math.sin(ang)*(2+k)],2.2-k*.4,.15,ic,.55)}rocks.push([x,z,2.8,y+28]);c.glows.push([[x,y+10,z],9,[.4,.8,1]])}
+  else if(i%7==0){const col=i%2?[.45,.95,1]:[1,.55,.85];for(let k=0;k<3;k++)c.limb([x+k*.9,y,z],[x+k*.9+1,y+5+k*2,z+1],1,.1,col,.8);c.glows.push([[x+.5,y+4,z+.5],6,col])}
+  else if(i%4==1){const h=7+rr()*5;c.limb([x,y,z],[x,y+2,z],.7,.7,[.35,.2,.1]);for(let k=0;k<3;k++){const yy=y+1.5+k*h*.28;c.limb([x,yy,z],[x,yy+h*.4,z],(3.4-k*.9)*(h/9),.15,[.1,.42,.25]);c.ball([x,yy+h*.3,z],[(2.4-k*.7)*(h/9),.4,(2.4-k*.7)*(h/9)],[.95,.97,1],0,.2)}c.ball([x,y+h*1.05,z],.5,[1,.8,.25],1)}
+  else{c.ball([x,y,z],[s,s*.8,s*1.1],[.55,.6,.72],0,.5);c.ball([x,y+s*.55,z],[s*.85,s*.4,s*.95],[.95,.97,1],0,.3);rocks.push([x,z,s*.9,y+s*.8])}}
+ world=c.mesh();
+}
+
+let P=null,allies=[],foes=[],shots=[],fx=[],beams=[],blades=[],wave=0,queue=[],spawnT=0,breakT=0,running=false,started=false;
+const cam={yaw:0,pitch:.28},keys={},joy={x:0,y:0};let firing=false;const hold={};
+
+const power=id=>(1+.15*((save.lv[id]||1)-1))*((typeof allies!=='undefined'&&allies.some(a=>a.id==='spkt'&&!a.dead))?({emp:1.2,duke:1.35,tv:1.35})[id]||1:1);
+function cmdDef(){return ALLY.cmd}
+function hands(){const w={},s=save.rook.sword;if(s){w[s]='sword';if(save.rook.gun)w[-s]='gun'}return w}
+function makeAlly(id,x,z){const d=id==='cmd'?cmdDef():ALLY[id];return{w:id==='rookie'?hands():null,flip:null,warp:null,dodge:0,flipCd:0,warpCd:0,aim:0,aimT:0,recoil:0,melee:0,move:0,id,d,pos:[x,6,z],yaw:0,pitch:0,hp:d.hp*power(id),max:d.hp*power(id),r:d.r,cds:[0,0,0,0,0,0],shake:0,claw:0,shield:0,shieldCd:0,hit:0,dead:false,away:{}}}
+let roster={},B=null,drones=[],waves=[];
+function squadInit(){if(!save.lv[save.sel])save.sel='rookie';roster={};P=B=roster[save.sel]=makeAlly(save.sel,0,0);allies=[P];hud()}
+// прибрати викликаних помічників
+function dismiss(){for(const a of allies)if(a!==B){a.dead=true;boom(a.pos,a.r*2,[.3,1,.85])}allies=[B];drones=[];P=B}
+function summon(owner,id,n,life,scale){const col=[.3,1,.85];
+ for(let i=0;i<n;i++){const a=i/n*6.283+owner.yaw+1,u=makeAlly(id,0,0);u.summon=true;u.life=life;if(id==='rookie')u.w={};u.slot=allies.length;
+  if(scale)u.d=Object.assign({},u.d,{name:'Спецзагін',scale,hp:u.d.hp*scale}),u.hp=u.max=u.d.hp,u.r=u.d.r*scale;
+  u.pos=[owner.pos[0]+Math.sin(a)*14,owner.pos[1]+4,owner.pos[2]+Math.cos(a)*14];u.yaw=owner.yaw;collide(u);allies.push(u);boom(u.pos,u.r*4,col);bpush({a:[u.pos[0],u.pos[1]+60,u.pos[2]],b:u.pos.slice(),t:0,life:.6,w:u.r,col})}
+ hud()}
+function control(){const list=allies.filter(a=>!a.dead);if(list.length<2){say('Спершу виклич когось',1.4);return}
+ P=list[(list.indexOf(P)+1)%list.length];for(const k in hold)hold[k]=false;say('Контроль: '+P.d.name,1.4);hud()}
+// важкі юніти приваблюють флот
+function alarm(u){u.announced=true;
+ // флот прилітає у 80% випадків
+ if(R()>=.8)return;const at=()=>{const a=R()*6.28,d=90+R()*50;return[u.pos[0]+Math.cos(a)*d,u.pos[2]+Math.sin(a)*d]};
+ const[nb,nc,no]=u.id==='emp'?[8,21,4]:u.id==='tv'?[0,18,8]:[0,15,6];
+ for(let i=0;i<nb;i++)spawn('big',at());for(let i=0;i<nc;i++)spawn('cru',at());for(let i=0;i<no;i++)spawn('obl',at());
+ say(nb?'Тривога! Летять величезні крейсери':'Тривога! Летить флот ворога',3)}
+let onBase=false,corpses=[],reserve=[],duchDone=false,jugAt=0,carrier=null,fists=[],baseMesh=null;
+// відступ: ми на базі, лікуємось, хвиля почнеться заново після вильоту
+let baseSnap=null;
+function toBase(){if(!running||story)return;if(onBase){onBase=false;breakT=3;if(baseSnap){foes=baseSnap.foes;queue=baseSnap.queue;corpses=baseSnap.corpses;carrier=baseSnap.carrier;baseSnap=null}say('Вилітаємо в бій',2);hud();return}
+ // хвиля й вороги зберігаються: повернення з бази не скидає їх (без фарму)
+ baseSnap={foes,queue,corpses,carrier};
+ onBase=true;fists=[];carrier=null;foes=[];queue=[];shots=[];blades=[];beams=[];corpses=[];dismiss();P.away={};P.pos=[0,6,0];P.warp=P.flip=null;
+ for(const a of Object.values(roster)){a.dead=false;a.hp=a.max}say('Ти на базі',2.5);boom(P.pos,12,[.4,1,.5]);hud()}
+function buildBase(){const c=new Clay(),M=[.52,.62,.8],D=[.8,.86,.95],W=[.16,.24,.42],Rd=[.9,.15,.2],Gr=[.1,.5,.25],Go=[1,.8,.25],Wh=[.95,.97,1],LT=[Rd,Go,Gr,[.3,.6,1]];
+ // закритий зал у новорічному стилі: сніжна підлога, сині стіни, гірлянди
+ c.box([0,.3,0],[34,.3,44],D);c.box([0,32,0],[34,.6,44],W);
+ for(const x of[-1,1]){c.box([x*34,16,0],[.8,16,44],W);for(let k=-3;k<=3;k++){c.box([x*32.6,16,k*12],[.8,16,1],M);c.box([x*33,9,k*12+6],[.2,.6,4],LT[(k+3)%4],.9)}}
+ for(const z of[-1,1]){c.box([0,16,z*44],[34,16,.8],W);c.box([0,22,z*43],[18,.4,.2],Go,.8);c.box([0,8,z*43],[8,8,.3],M);c.box([0,8,z*42.6],[.15,8,.1],Rd,.9)}
+ for(let k=-3;k<=3;k++){c.box([0,31,k*12],[34,.5,.9],M);for(const x of[-14,14])c.box([x,30.4,k*12+6],[4,.15,1],[.85,.95,1],.9)}
+ c.box([0,.65,0],[11,.1,11],M);for(const x of[-1,1])for(const z of[-1,1])c.box([x*9,.8,z*9],[1.2,.15,1.2],LT[(x+z+2)%4],.9);
+ // ялинки в кутах з іграшками, зіркою та подарунками
+ for(const x of[-27,27])for(const z of[-35,-24,24,35]){if(Math.abs(z)===35&&x*z<0)continue;
+  c.limb([x,.6,z],[x,3,z],.9,.9,[.35,.2,.1]);
+  for(let k=0;k<4;k++){const y=2.2+k*4.6,r=6-k*1.3;c.limb([x,y,z],[x,y+7,z],r,.2,Gr);c.ball([x,y+.8,z],[r*.8,.5,r*.8],Wh,0,.2);
+   for(let j=0;j<5;j++){const an=j*1.26+k,rr_=r*.72*(1-.1*k);c.ball([x+Math.cos(an)*rr_,y+1.2+j%2,z+Math.sin(an)*rr_],.45,LT[(j+k)%4],.9)}}
+  c.ball([x,2.2+4*4.6+2.4,z],1.1,Go,1);
+  for(let g=0;g<3;g++){const gx=x-Math.sign(x)*(5+g*1.8),gz=z+(g-1)*2.4,col=LT[(g+1)%4];c.box([gx,1.5,gz],[1.2,1,1.2],col);c.box([gx,1.5,gz],[1.25,1.05,.15],Go);c.box([gx,1.5,gz],[.15,1.05,1.25],Go);c.ball([gx,2.7,gz],.45,Go,.8)}}
+ // гірлянди вздовж стін і ялинкові кулі зі стелі
+ for(const x of[-1,1])for(let z=-40;z<=40;z+=4)c.ball([x*32.4,26+Math.sin(z*.4)*1.2,z],.5,LT[(z/4+10|0)%4],.9);
+ for(const z of[-1,1])for(let x=-30;x<=30;x+=4)c.ball([x,25+Math.sin(x*.4)*1.2,z*42.8],.5,LT[(x/4+10|0)%4],.9);
+ for(let i=0;i<14;i++){const x=-26+(i%7)*8.7,z=i<7?-16:16,y=24+(i%3)*1.5;c.limb([x,31.7,z],[x,y+1,z],.05,.05,Wh);c.ball([x,y,z],1,LT[i%4],.9)}
+ // сніговики біля дверей та кучугури
+ for(const x of[-12,12]){const z=-37;c.ball([x,1.8,z],2,Wh,0,.1);c.ball([x,4.6,z],1.5,Wh,0,.1);c.ball([x,6.9,z],1.1,Wh,0,.1);c.limb([x,6.9,z+.9],[x,6.8,z+2.4],.25,.05,[1,.5,.1]);c.ball([x-.4,7.2,z+.9],.14,[.05,.05,.08]);c.ball([x+.4,7.2,z+.9],.14,[.05,.05,.08]);c.box([x,8,z],[1,.15,1],Rd);c.box([x,8.7,z],[.7,.6,.7],Rd)}
+ for(const[x,z,r]of[[-30,-12,3],[30,10,3.5],[-30,16,2.5],[30,-18,3],[0,-41,4],[0,41,4]])c.ball([x,.4,z],[r,.9,r*.8],Wh,0,.3);
+ baseMesh=c.mesh()}
+const inBase=()=>onBase||(story&&(story.m===5?(story.stage===50||story.stage===51):story.m===4?story.stage===40:story.m===3?(story.stage===35||story.stage===30):(story.stage<2||story.stage===10)));
+function choose(id){if(!save.lv[id]||story)return false;
+ if(!started){save.sel=id;persist();squadInit();return true}
+ if(id==='cmd'&&roster.cmd)roster.cmd.d=cmdDef();
+ if(roster[id]&&roster[id].dead)return false;if(B.id!==id)dismiss();
+ const old=P;let u=roster[id];if(u&&u.dead)return false;if(!u)u=roster[id]=makeAlly(id,0,0);
+ if(u!==B){u.pos=old.pos.slice();u.yaw=old.yaw;u.away={};blades=[];P=B=u;allies=[u];drones=[];boom(u.pos,9,[.3,1,.85])}
+ save.sel=id;persist();hud();return true}
+function say(t,s=2.2){$('msg').textContent=t;clearTimeout(say.h);say.h=setTimeout(()=>$('msg').textContent='',s*1000)}
+function resumeWave(){wave=Math.max(0,(save.wave||1)-1);breakT=2}
+function nextWave(){wave++;save.wave=wave;persist();queue=[];carrier=null;
+ if(wave>=5&&!duchDone)queue.push('duch');if(jugAt&&wave>=jugAt)queue.push('jug');const n=2+wave*2;
+ for(let i=0;i<n;i++)queue.push(i%3==2?'d2':'d1');
+ for(let i=0;i<Math.floor(wave/2);i++)queue.splice(Math.min(queue.length,2+i*3),0,'obl+');
+ if(wave%4===0)for(let i=0;i<wave/4&&i<3;i++)queue.push('cru');
+ spawnT=0;say('Хвиля '+wave)}
+function spawn(t,at){if(t==='obl+'){spawn('obl');const o=foes[foes.length-1].pos;spawn('d2',[o[0]+9,o[2]]);if(wave>=4)spawn('d2',[o[0]-9,o[2]]);return}
+ const d=FOE[t],a=R()*6.28,dist=75+R()*40;let x=clamp(at?at[0]:P.pos[0]+Math.cos(a)*dist,-SIZE+10,SIZE-10),z=clamp(at?at[1]:P.pos[2]+Math.sin(a)*dist,-SIZE+10,SIZE-10);
+ const hp=d.hp*(1+.08*(wave-1));foes.push({shake:0,claw:0,grab:null,flip:null,warp:null,dodge:0,flipCd:1+R()*2,warpCd:4+R()*4,recoil:0,melee:0,move:0,t,d,pos:[x,40,z],yaw:0,pitch:0,hp,max:hp,r:d.r,cd:1+R(),hit:0,orb:R()<.5?-1:1,dead:false});boom([x,40,z],5,[.7,.3,1])}
+
+let AC=null,muted=false;const last={};
+function sfx(kind){if(!AC||muted||!running)return;const t=AC.currentTime;if(t-(last[kind]||0)<.07)return;last[kind]=t;
+ const SP={laser:['square',900,250,.09,.025],cannon:['sawtooth',190,40,.28,.08],boom:['sawtooth',110,28,.4,.09],core:['triangle',160,900,.5,.11],blade:['triangle',500,1100,.18,.06],coin:['sine',900,1500,.15,.07],sonic:['sawtooth',700,35,1.1,.14],ssound:['sawtooth',520,60,.5,.1],sblade:['triangle',500,1100,.18,.06],gun:['sawtooth',190,40,.28,.08]};const sp=SP[kind];if(!sp)return;const[type,f0,f1,len,vol]=sp;
+ const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len)}
+function audioOn(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+function boom(p,s,c=[1,.55,.2]){if(fx.length>500)return;fx.push({p:p.slice(),s,c,t:0,life:.4});for(let i=0;i<5;i++)fx.push({p:p.slice(),v:[(R()-.5)*30,R()*20,(R()-.5)*30],s:s*.2,c,t:0,life:.6})}
+function damage(u,n){if(u.dead||u.dodge>0||u.inv)return;
+ if((u.t==='cru'||u.t==='big')&&P&&P.id==='duke')n*=2;
+ // крейсер не гине з одного удару
+ if(u.d.boss){if(u.shielded)return;n=Math.min(n,u.max*.025)}
+ if(u.t==='cru')n=Math.min(n,u.max*.2);else if(u.t==='big')n=Math.min(n,u.max*.08);
+ if(u.id==='tv'){if(u.shield<=0&&u.shieldCd<=0){u.shield=2.5;u.shieldCd=7}if(u.shield>0)return}u.hp-=n;u.hit=.12;if(u.hp>0)return;u.dead=true;boom(u.pos,u.r*3);sfx('boom');
+ if(u.t){storyKill(u);if(u.t==='duch')duchRetreat(u);if(u.t==='jug'){jugAt=0;fists=[];say('Juggernaut переможений! +'+u.d.coin+' монет',4)}
+  if(!u.d.boss&&!u.d.minion)corpses.push({p:u.pos.slice(),t:u.t});if(corpses.length>200)corpses.shift();if(story&&story.noPay)return;save.coins+=u.d.coin;persist();fx.push({p:u.pos.slice(),text:'+'+u.d.coin,t:0,life:1,s:0,c:[1,1,1]})}}
+const nearest=(from,list,max=1e9)=>{let best=null,bd=max;for(const f of list){if(f.dead||f.gone)continue;const d=V.len(V.sub(f.pos,from));if(d<bd){bd=d;best=f}}return best};
+function aimTarget(){const fw=[Math.sin(cam.yaw),0,Math.cos(cam.yaw)];let best=null,bs=1e9;
+ for(const f of foes){const v=V.sub(f.pos,P.pos),d=V.len(v),dot=V.dot(V.norm([v[0],0,v[2]]),fw);if(d>150||dot<.75)continue;const s=d*(1.9-dot)*(1.9-dot);if(s<bs){bs=s;best=f}}return best}
+function local(u,o){const s=u.d.scale,c=Math.cos(u.yaw),n=Math.sin(u.yaw);return[u.pos[0]+(o[0]*c+o[2]*n)*s,u.pos[1]+o[1]*s,u.pos[2]+(-o[0]*n+o[2]*c)*s]}
+function laserRay(m,d,dmg,col){const L=230;let end=V.add(m,V.mul(d,L));
+ for(const f of foes){if(f.dead)continue;const w=V.sub(f.pos,m),t=Math.max(0,Math.min(L,w[0]*d[0]+w[1]*d[1]+w[2]*d[2])),c=V.add(m,V.mul(d,t));
+  if(V.len(V.sub(f.pos,c))<f.r+1.6){damage(f,dmg);if(t<V.len(V.sub(end,m))||V.len(V.sub(end,m))>=L-1)end=c;boom(c,2,col)}}
+ bpush({a:m,b:end,t:0,life:.22,w:1.1,col})}
+// клешні (Титан, Герцог, Імператор) поглинають енергію променів і лікуються
+function absorb(m,t,dmg){const k=allies.find(x=>!x.dead&&CLAWED.includes(x.id)&&(x===t||(()=>{const d=V.sub(t.pos,m),L=V.len(d)||1,n=V.mul(d,1/L),w=V.sub(x.pos,m),p=Math.max(0,Math.min(L,w[0]*n[0]+w[1]*n[1]+w[2]*n[2]));return V.len(V.sub(x.pos,V.add(m,V.mul(n,p))))<x.r+5})()));
+ if(!k)return false;k.claw=1;k.clawT=.4;const sd=Math.sign((m[0]-k.pos[0])*Math.cos(k.yaw)-(m[2]-k.pos[2])*Math.sin(k.yaw))||1,tip=local(k,[sd*(CLAWR[k.id]||4),(CLAWR[k.id]?3.7:3.4),-.3]);
+ k.hp=Math.min(k.max,k.hp+dmg*.6);bpush({a:m,b:tip,t:0,life:.35,w:1.8,col:[.3,1,.85]});bpush({a:tip,b:V.add(tip,[0,3,0]),t:0,life:.25,w:.9,col:[.3,1,.85]});boom(tip,4,[.3,1,.85]);if(k===P&&TIME>(k.sayT||0)){k.sayT=TIME+1.5;say('Клешні поглинули енергію',1)}return true}
+const CLAWR={emp:5.4,duke:4};
+function eLaser(m,u,dmg,col,w){if(absorb(m,u,dmg))return;bpush({a:m,b:u.pos.slice(),t:0,life:.5,w,col});boom(u.pos,w*3,col);damage(u,dmg)}
+function shoot(from,dir,o){shots.push(Object.assign({p:from,v:V.mul(V.norm(dir),o.speed),life:2.2,hit:new Set(),src:CUR},o))}
+const MUZZLE={spks:[[-.9,.1,2.6],[-.6,.32,2.6],[-.3,.54,2.6],[.3,.54,2.6],[.6,.32,2.6],[.9,.1,2.6]],spksG:[[-1.25,.5,3.2],[1.25,.5,3.2],[-1.1,-.6,3.2],[1.1,-.6,3.2]],spk:[[-1.38,1.2,2.95],[1.38,1.2,2.95]],spkb:[[1.4,1.35,3.15]],spkt:[[-1.98,1.9,5],[1.98,1.9,5]],strider:[[-.95,1.1,.9],[.95,1.1,.9]],duke:[[-1.05,2.55,.6],[1.05,2.55,.6]],emp:[[-2.7,.2,1],[2.7,.2,1]],klesh:[[-2.55,-.14,2.2],[2.55,-.14,2.2]],tv:[[-3.02,.2,2.4],[3.02,.2,2.4]],cmd:[[1.35,.2,1.6]],i_obl:[[-2.9,-1.2,2.6],[2.9,-1.2,2.6]],i_d1:[[0,0,1]],i_d2:[[-1.4,0,1.7],[1.4,0,1.7]],i_cru:[[-3.5,-.15,2],[3.5,-.15,2]],i_big:[[-3.5,-.15,2],[3.5,-.15,2]]};
+const CLAWED=['klesh','duke','emp'];
+
+// перевороти (ухиляння) та варп (гіперривок у точку); є в усіх
+function flip(u,ix,iy){if(u.dead||u.flip||u.warp||u.flipCd>0)return false;if(!ix&&!iy)ix=R()<.5?-1:1;
+ const side=Math.abs(ix)>Math.abs(iy),s=Math.sin(u.yaw),c=Math.cos(u.yaw),l=Math.hypot(ix,iy);
+ u.flip={t:0,dur:.55,ax:side?'z':'x',dir:Math.sign(side?ix:iy),v:[(s*iy-c*ix)/l*34,0,(c*iy+s*ix)/l*34]};u.dodge=.55;u.flipCd=u.d.noCd?0:u.t?3.5+R()*2:1.4;if(u===P)sfx('blade');return true}
+function warpGo(u,to){if(u.dead||u.warp||u.warpCd>0)return false;const g=ground(to[0],to[2])+3.4*u.d.scale;
+ const b=[clamp(to[0],-SIZE,SIZE),clamp(to[1],g,75),clamp(to[2],-SIZE,SIZE)];
+ u.warp={t:0,dur:.2,a:u.pos.slice(),b};u.flip=null;u.dodge=.3;u.warpCd=u.d.noCd?0:u.t?9+R()*5:(u.d.warpCd||4);
+ const col=u.t?[.75,.35,1]:[.35,.85,1];boom(u.pos,u.r*2.4,col);
+ const v=V.sub(b,u.pos);bpush({a:u.pos.slice(),b:b.slice(),t:0,life:.45,w:u.r*.5,col});u.yaw=Math.atan2(v[0],v[2]);if(u===P)sfx('core');return true}
+// рухає юніт під час перевороту/варпу
+function moves(u,dt){u.dodge-=dt;u.flipCd=Math.max(0,u.flipCd-dt);u.warpCd=Math.max(0,u.warpCd-dt);
+ if(u.warp){const w=u.warp;w.t+=dt;const k=Math.min(1,w.t/w.dur);u.pos=V.add(w.a,V.mul(V.sub(w.b,w.a),k*k*(3-2*k)));if(k>=1){u.warp=null;boom(u.pos,u.r*2.4,u.t?[.75,.35,1]:[.35,.85,1]);collide(u)}}
+ else if(u.flip){const f=u.flip;f.t+=dt;u.pos=V.add(u.pos,V.mul(f.v,dt));collide(u);if(f.t>=f.dur)u.flip=null}}
+// точка на екрані -> точка у світі
+function pickPoint(px,py){const r=cv.getBoundingClientRect(),x=(px-r.left)/r.width*2-1,y=1-(py-r.top)/r.height*2,t=Math.tan(FOV/2);
+ const fw=V.norm(V.cross(UP,RT)),d=V.norm(V.add(fw,V.add(V.mul(RT,x*t*W/H),V.mul(UP,y*t))));
+ for(let s=4;s<260;s+=1.5){const p=V.add(EYE,V.mul(d,s));if(p[1]<=ground(p[0],p[2]))return[p[0],ground(p[0],p[2])+3.4*P.d.scale,p[2]]}
+ return V.add(EYE,V.mul(d,75))}
+let warpMode=false;const mouse={x:null,y:null};
+function warpAt(x,y){if(!running)return;warpMode=false;if(P.warpCd>0){say('Варп перезаряджається',1);return}warpGo(P,pickPoint(x,y));say('',0)}
+function warpKey(){const L=document.pointerLockElement===cv;warpAt(L?W/2:(mouse.x==null?W/2:mouse.x),L?H/2:(mouse.y==null?H*.4:mouse.y))}
+function doFlip(){if(running)flip(P,joy.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),joy.y+(keys.KeyW?1:0)-(keys.KeyS?1:0))}
+
+const CLAWCATCH=new Set(['emp','duke','duch','strider','strider2','rookie','agent','klesh','tv','cmd','mech']);
+function clawCatch(u,M,dmg){if((u.catchT||0)>TIME)return;u.catchT=TIME+.22;const k=u.r/u.d.scale,col=u.id==='emp'||u.id==='duke'||u.id==='duch'?[1,.3,.2]:[.4,1,.9];
+ u.claw=Math.max(u.claw||0,.9);
+ for(const sd of[-1,1]){const tip=local(u,[sd*k*1.15,k*.6,1.3]),m=M.find((q,j)=>(j%2?1:-1)===sd)||M[0];
+  bpush({a:m.slice(),b:tip,t:0,life:.12,w:1.1,col});boom(tip,3.5,col);
+  const f=nearest(tip,foes.filter(x=>!x.dead&&!x.inv),170);if(f){bpush({a:tip,b:f.pos.slice(),t:0,life:.14,w:1.6,col:[1,1,.8]});damage(f,dmg*.25)}}}
+function ability(u,i,tgt,mult=1){CUR=u;try{return ability0(u,i,tgt,mult)}finally{CUR=null}}
+function ability0(u,i,tgt,mult=1){const a=u.d.a[i];if(!a||u.cds[i]>0||u.dead)return;
+ if(a.t==='rsword'&&!Object.values(u.w).includes('sword')){if(u===P)say('Меча ще немає: прокачай або протарань деструктора з мечами',1.6);u.cds[i]=1;return}
+ const dmg=a.dmg*power(u.id)*mult;const fwd=u===P?[Math.sin(cam.yaw),-Math.sin(cam.pitch-.25),Math.cos(cam.yaw)]:[Math.sin(u.yaw),0,Math.cos(u.yaw)];
+ const to=f=>tgt?V.sub(tgt.pos,f):fwd;
+ if(a.t==='swords'&&(u.away['-1']||u.away['1']))return;
+ const need={callD:'duke',callE:'emp',callTV:'tv'}[a.t];if(need&&!save.lv[need]){if(u===P)say(ALLY[need].name+' ще немає в інвентарі',1.6);u.cds[i]=1;return}
+ if(a.t.startsWith('call')){const have=allies.filter(x=>x.summon&&!x.dead&&x.call===a.t).length;if(have)return}
+ if(u===P)sfx({laser:'laser',cannon:'cannon',volley:'cannon',charge:'cannon',claw:'blade',swords:'blade',beam:'core',core10:'core',mega:'cannon',sword:'blade',drones:'core',sonic:'sonic',dsword:'blade',dclaw:'blade',eyes:'laser',grab:'core',bigclaw:'blade',esword:'blade',callE:'core',callTV:'core',callM:'core',rfire:'laser',rsword:'blade',blaster:'laser',callT:'core',callS:'core',callD:'core'}[a.t]);
+ if(['claw','swords','sword','esword','dsword','callT','callS','callD','callE','callTV','callM','rsword'].includes(a.t))u.melee=1;else u.recoil=1;
+ if(['charge','mega','laser','gun','blaster','cannon','volley','rfire','beam','eyes'].includes(a.t))u.aimT=1;
+ u.cds[i]=a.cd;if(u===P&&tgt)u.yaw=Math.atan2(tgt.pos[0]-u.pos[0],tgt.pos[2]-u.pos[2]);
+ const M=(MUZZLE[a.mz||u.id]||[]).map(o=>local(u,o));
+ if(a.t==='rfire'){const s=[-1,1].find(x=>u.w[x]==='gun');if(s){const q=local(u,[s*1.7,-.4,2]);shoot(q,to(q),{team:0,dmg:dmg*2,speed:110,size:1.8,col:[1,.4,.2],splash:5});boom(q,2,[1,.5,.2])}
+  else{u.recoil=0;u.cds[i]=1;if(u===P)say('Пушки ще немає: прокачай або протарань деструктора з пушками',1.6)}}
+ if(a.t==='rsword'){const c=local(u,[0,0,4]);for(let k=-2;k<=2;k++)boom(local(u,[k*1.3,-.3,4.5-Math.abs(k)*.5]),2.5,[1,.2,.15]);for(const f of foes)if(V.len(V.sub(f.pos,c))<8+f.r)damage(f,dmg)}
+ if(a.t==='gun')for(const m of M){u.recoil=1;shoot(m,to(m),{team:0,dmg:dmg*.9,speed:150,size:u.id==='spkt'?2.6:1.8,col:[1,.55,.15],splash:u.id==='spkt'?9:5});boom(m,2,[1,.55,.2])}
+ if((a.t==='laser'||a.t==='blaster'||a.t==='charge')&&CLAWCATCH.has(u.id)&&M.length)clawCatch(u,M,dmg);
+ if(a.t==='laser'||a.t==='blaster')for(const m of M)laserRay(m,V.norm(to(m)),dmg*.7,u.id==='duke'?[1,.25,.2]:[.25,.55,1]);
+ if(a.t==='cannon')for(const o of[[-3.2,.5,.6],[3.2,.5,.6]]){const m=local(u,o);shoot(m,to(m),{team:0,dmg,speed:80,size:2.2,col:[1,.6,.2],splash:9})}
+ if(a.t==='volley')for(let k=-3;k<=3;k++){const m=local(u,[k*.5,1,1]),d=V.norm(to(m));shoot(m,[d[0]+k*.07*d[2],d[1],d[2]-k*.07*d[0]],{team:0,dmg,speed:90,size:1.3,col:[.5,.8,1],splash:5})}
+ if(a.t==='charge')for(const m of M)shoot(m,to(m),{team:0,dmg,speed:95,size:2,col:[1,.35,.2],splash:6});
+ const near=(r,n)=>foes.filter(f=>!f.dead&&V.len(V.sub(f.pos,u.pos))<r).sort((x,y)=>V.len(V.sub(x.pos,u.pos))-V.len(V.sub(y.pos,u.pos))).slice(0,n);
+ if(a.t==='eyes'){const f=tgt||near(160,1)[0],y=u.id==='emp'?3.15:2.78,w=u.id==='emp'?1.1:.6;for(const x of[-.22,.22]){const e=local(u,[x,y,.8]),end=f?f.pos.slice():V.add(e,V.mul(V.norm(fwd),120));bpush({a:e,b:end,t:0,life:.3,w,col:[1,.12,.1]})}if(f){boom(f.pos,w*5,[1,.2,.1]);damage(f,dmg)}}
+ if(a.t==='grab'){const list=near(170,4).filter(f=>f.t!=='big'&&!f.d.boss);const big=near(170,8).filter(f=>f.t==='big'||f.d.boss);if(!list.length&&!big.length){u.cds[i]=.5;return}
+  list.forEach((f,k)=>{f.grab={u,t:0,k,dmg};f.flip=f.warp=f.push=null});for(const f of big){damage(f,dmg);bpush({a:local(u,[0,3,1.6]),b:f.pos.slice(),t:0,life:.5,w:2,col:[1,.3,.15]})}}
+ if(a.t==='bigclaw'){u.claw=1;for(const s of[-1,1])boom(local(u,[s*3.5,1.5,4]),12,[1,.3,.15]);for(const f of near(32,99))damage(f,dmg)}
+ if(a.t==='esword'){u.claw=.2;for(let k=-5;k<=5;k++)boom(local(u,[k*1.5,-.3,7-Math.abs(k)*.5]),7,[1,.15,.1]);const c=local(u,[0,0,6]);for(const f of foes)if(V.len(V.sub(f.pos,c))<26+f.r)damage(f,dmg)}
+ // ближній удар мечами Герцога (поки хоч один меч у руках)
+ if(a.t==='dsword'){const held=[-1,1].filter(x=>!u.away[x]);if(!held.length){u.cds[i]=.2;return}const c=local(u,[0,0,5]);for(const x of held)for(let k=0;k<4;k++)boom(local(u,[x*(4-k*1.2),-.5,3.5+k]),4,[1,.18,.12]);for(const f of foes)if(V.len(V.sub(f.pos,c))<16+f.r)damage(f,dmg*held.length/2)}
+ if(a.t==='dclaw'){u.claw=1;for(const x of[-1,1])boom(local(u,[x*3,1.5,3.5]),8,[1,.35,.2]);for(const f of foes)if(V.len(V.sub(f.pos,u.pos))<20+f.r)damage(f,dmg)}
+ if(a.t==='mega')for(const x of[-2.15,2.15]){const m=local(u,[x,2.65,.7]);shoot(m,to(m),{team:0,dmg:dmg*.25,speed:150,size:1,col:[1,.15,.1]})}
+ if(a.t==='ssound'){const R2=a.r||48;waves.push({p:u.pos.slice(),t:.35,lt:1,sp:R2*1.7});sfx('boom');let hit=0;for(const f of foes){const v=V.sub(f.pos,u.pos),l=Math.hypot(v[0],v[2])||1;if(l<R2+f.r&&hit++<60){damage(f,dmg);f.flip=f.warp=null;f.push=[v[0]/l*80,0,v[2]/l*80]}}}
+ if(a.t==='sblade'){const c=local(u,[0,-1*u.d.scale,(a.r||12)*.6]);u.melee=1;for(let k=-3;k<=3;k++)boom(local(u,[k*1.6*u.d.scale*.5,-.5,(a.r||12)*.5]),5,[.5,.9,1]);{let hit=0;for(const f of foes)if(hit<40&&V.len(V.sub(f.pos,c))<(a.r||12)+f.r){hit++;damage(f,dmg)}}}
+ if(a.t==='sonic'){u.boomT=1;waves.push({p:u.pos.slice(),t:0});say('Гіперзвук!',1.2);
+  for(const f of foes){damage(f,dmg);const v=V.sub(f.pos,u.pos),l=Math.hypot(v[0],v[2])||1;f.flip=f.warp=null;f.push=[v[0]/l*110,0,v[2]/l*110];f.warpCd=Math.max(f.warpCd,4)}}
+ if(a.t==='mega')for(const m of M){shoot(m,to(m),{team:0,dmg,speed:120,size:4.5,col:[1,.15,.1],splash:16});boom(m,5,[1,.3,.2])}
+ if(a.t==='sword'){const c=local(u,[0,0,5]);for(let k=-4;k<=4;k++)boom(local(u,[k*1.6,-.5,6-Math.abs(k)*.6]),5,[1,.15,.1]);for(const f of foes)if(V.len(V.sub(f.pos,c))<20+f.r)damage(f,dmg)}
+ if(a.t==='drones')for(let k=0;k<4;k++)drones.push({u,k,t:0,cd:.3+k*.2,dmg,pos:u.pos.slice()});
+ if(a.t.startsWith('call')){const before=allies.length;
+  if(a.t==='callE')summon(u,'emp',1,30);if(a.t==='callT')summon(u,'klesh',2,28);if(a.t==='callS'){summon(u,'strider',3,24,.5);summon(u,'klesh',2,24)}
+  if(a.t==='callD')summon(u,'duke',1,28);if(a.t==='callTV')summon(u,'tv',1,28);
+  if(a.t==='callM'){summon(u,'strider',3,14,.5);for(const x of allies.slice(before)){x.medic=true;x.d=Object.assign({},x.d,{name:'Ремонтник'})}say('Ремонтний загін: енергія та ремонт',2)}
+  for(const x of allies.slice(before))x.call=a.t;hud()}
+ if(a.t==='claw'){const c=local(u,[0,0,3.5]);boom(c,7,[1,.8,.5]);for(const f of foes)if(V.len(V.sub(f.pos,u.pos))<13+f.r)damage(f,dmg)}
+ if(a.t==='beam'){const m=local(u,[0,.45,1.2]),d=V.norm(to(m)),end=V.add(m,V.mul(d,130));bpush({a:m,b:end,t:0,life:.45,w:2.6,col:[1,.2,.15]});
+  for(const f of foes){const v=V.sub(f.pos,m),h=V.dot(v,d);if(h>0&&h<130&&V.len(V.sub(v,V.mul(d,h)))<f.r+3.5)damage(f,dmg)}}
+ if(a.t==='swords'){const list=foes.filter(f=>V.len(V.sub(f.pos,u.pos))<110).sort((x,y)=>V.len(V.sub(x.pos,u.pos))-V.len(V.sub(y.pos,u.pos)));
+  [-1,1].forEach((s,k)=>{u.away[s]=true;const f=list[k]||list[0];blades.push({u,s,p:local(u,[s*2.7,-1,.4]),goal:f?f.pos.slice():V.add(u.pos,V.mul(V.norm(fwd),40)),back:false,spin:0,dmg,hit:new Set()})})}
+ if(a.t==='core10'){const m=local(u,[0,.85,1.3]);const list=foes.filter(f=>!f.dead&&V.len(V.sub(f.pos,u.pos))<140).sort((x,y)=>V.len(V.sub(x.pos,u.pos))-V.len(V.sub(y.pos,u.pos))).slice(0,10);
+  if(!list.length){u.cds[i]=.5;return}for(const f of list){bpush({a:m,b:f.pos.slice(),t:0,life:.6,w:1.7,col:[1,.18,.12]});boom(f.pos,6,[1,.2,.1]);damage(f,dmg)}}
+}
+
+function collide(u){if(inBase()){u.pos[0]=clamp(u.pos[0],-27,27);u.pos[2]=clamp(u.pos[2],-36,36)}const g=ground(u.pos[0],u.pos[2])+3.4*u.d.scale;u.pos[0]=clamp(u.pos[0],-SIZE,SIZE);u.pos[2]=clamp(u.pos[2],-SIZE,SIZE);u.pos[1]=clamp(u.pos[1],g,inBase()?Math.max(g,22):75);
+ for(const[x,z,r,top]of rocks){if(u.pos[1]-2>top)continue;const dx=u.pos[0]-x,dz=u.pos[2]-z,d=Math.hypot(dx,dz),m=r+u.r*.6;if(d<m&&d>0){u.pos[0]=x+dx/d*m;u.pos[2]=z+dz/d*m}}}
+const turn=(u,y,dt)=>{let d=Math.atan2(Math.sin(y-u.yaw),Math.cos(y-u.yaw));u.yaw+=d*Math.min(1,dt*9)};
+
+function allyAI(u,dt,i){moves(u,dt);if(u.warp||u.flip)return;
+ if(u.medic){const w=allies.filter(x=>!x.dead&&!x.medic).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]||P;const a=TIME*1.5+i*2.1,goal=[w.pos[0]+Math.cos(a)*9,w.pos[1]+5,w.pos[2]+Math.sin(a)*9],v=V.sub(goal,u.pos),d=V.len(v);
+  if(d>1)u.pos=V.add(u.pos,V.mul(V.norm(v),Math.min(d,u.d.speed*dt)));collide(u);turn(u,Math.atan2(w.pos[0]-u.pos[0],w.pos[2]-u.pos[2]),dt);
+  if(w.hp<w.max){w.hp=Math.min(w.max,w.hp+w.max*.025*dt)}w.cds=w.cds.map(c=>Math.max(0,c-dt*.3));bpush({a:u.pos.slice(),b:w.pos.slice(),t:0,life:.05,w:.6,col:[.3,1,.45]});return}
+ const side=i%2?1:-1,row=Math.ceil(i/2),s=Math.sin(cam.yaw),c=Math.cos(cam.yaw);
+ // викликані юніти самі летять на ворогів; сюжетний Імператор діє окремо
+ const f=u.help?(nearest(u.pos,foes.filter(o=>!o.d.boss),1e9)||nearest(u.pos,foes,1e9)):u.sly?foes.reduce((a,o)=>!o.dead&&(!a||o.hp<a.hp)?o:a,null):nearest(u.pos,foes,u.summon||u.free?1e9:110);let goal;
+ if(u.sly&&f&&u.warpCd<=0){const k=f.r+u.r+6;warpGo(u,[f.pos[0]-Math.sin(f.yaw)*k,f.pos[1],f.pos[2]-Math.cos(f.yaw)*k]);u.warpCd=1.2;return}
+ if(u.free&&(!f||(story&&story.mark))){if(story&&story.mark)goal=[story.mark[0]+18,20,story.mark[2]];
+  else{if(!u.way||Math.hypot(u.way[0]-u.pos[0],u.way[2]-u.pos[2])<6)u.way=[clamp(u.pos[0]+(R()-.5)*90,-SIZE,SIZE),10+R()*14,clamp(u.pos[2]+(R()-.5)*90,-SIZE,SIZE)];goal=u.way}}
+ else if((u.summon||u.free)&&f){const v=V.sub(u.pos,f.pos),l=Math.hypot(v[0],v[2])||1,k=f.r+u.r+4+(u.id==='strider'||(u.d.infected&&u.id!=='i_d1')?14:0);goal=[f.pos[0]+v[0]/l*k,f.pos[1],f.pos[2]+v[2]/l*k]}
+ else goal=[P.pos[0]+c*side*13*row-s*6,P.pos[1]+1,P.pos[2]-s*side*13*row-c*6];
+ const v=V.sub(goal,u.pos),d=V.len(v);
+ if(d>70&&u.warpCd<=0)warpGo(u,goal);else if(d>2)u.pos=V.add(u.pos,V.mul(V.norm(v),Math.min(d,u.d.speed*dt)));collide(u);
+ turn(u,f?Math.atan2(f.pos[0]-u.pos[0],f.pos[2]-u.pos[2]):u.free?Math.atan2(v[0],v[2]):cam.yaw,dt);
+ if(!f||u.id==='cmd'){if(f)ability(u,0,f,.6);return}
+ ability(u,0,f,.6);const close=V.len(V.sub(f.pos,u.pos))<14+f.r;
+ if(R()<dt*.5&&(u.d.a[1]&&u.d.a[1].t!=='claw'&&u.d.a[1].t!=='rsword'&&u.d.a[1].t!=='sword'&&u.d.a[1].t!=='dsword'||close))ability(u,1,f,.6);if(R()<dt*.25)ability(u,2,f,.6);
+ if(u.flipCd<=0&&shots.some(q=>q.team&&V.len(V.sub(q.p,u.pos))<14)){if(R()<.25)flip(u,R()<.5?-1:1,0);else u.flipCd=1}}
+// літаючі пушки командира: літають і б'ють самі, мають режими; сильніші за командира й не плутаються з лазерами на руках
+const GUN_MODES={laser:{n:'Лазер'},cannon:{n:'Гармата'},focus:{n:'Фокус'}};let gunMode='laser',cmdGuns=[];
+const gunCount=()=>2;
+function cycleGuns(){const k=Object.keys(GUN_MODES);gunMode=k[(k.indexOf(gunMode)+1)%k.length];say('Літаючі пушки: '+GUN_MODES[gunMode].n,1.8);hud()}
+function updateCmdGuns(dt){
+ if(!running||onBase||!B||B.id!=='cmd'||B.dead){cmdGuns=[];return}
+ const n=gunCount();while(cmdGuns.length<n)cmdGuns.push({k:cmdGuns.length,t:cmdGuns.length*2.3,cd:.5,pos:V.add(B.pos,[(cmdGuns.length?1:-1)*20,10,-6]),idle:[0,0,0]});cmdGuns.length=n;
+ for(const q of cmdGuns){q.t+=dt;
+  // кожна пушка сама вибирає ціль, не прив'язана до командира
+  let f=gunMode==='focus'?foes.filter(x=>!x.dead).sort((x,y)=>y.max-x.max)[0]:nearest(q.pos,foes,420);
+  let goal;
+  if(f){const a=q.t*.9+q.k*3.14,r=gunMode==='cannon'?55:38;goal=[f.pos[0]+Math.cos(a)*r,f.pos[1]+16+Math.sin(q.t*2+q.k)*2,f.pos[2]+Math.sin(a)*r]}
+  else goal=[B.pos[0]+Math.cos(q.t*.35+q.k*3.14)*34,B.pos[1]+12+Math.sin(q.t+q.k)*2,B.pos[2]+Math.sin(q.t*.5+q.k*2)*34];
+  goal[0]=clamp(goal[0],-SIZE,SIZE);goal[2]=clamp(goal[2],-SIZE,SIZE);goal[1]=Math.max(goal[1],ground(goal[0],goal[2])+8);
+  const v=V.sub(goal,q.pos),d=V.len(v);if(d>.1)q.pos=V.add(q.pos,V.mul(V.norm(v),Math.min(d,(f?70:40)*dt)));
+  q.yaw=f?Math.atan2(f.pos[0]-q.pos[0],f.pos[2]-q.pos[2]):Math.atan2(v[0],v[2]);
+  q.cd-=dt;if(!f||q.cd>0||V.len(V.sub(f.pos,q.pos))>190)continue;
+  if(gunMode==='cannon'){q.cd=3.2;shoot(q.pos.slice(),V.sub(f.pos,q.pos),{team:0,dmg:25000,speed:95,size:2.8,col:[.3,.6,1],splash:11,src:B})}
+  else{const foc=gunMode==='focus';q.cd=foc?.7:.4;bpush({a:q.pos.slice(),b:f.pos.slice(),t:0,life:.18,w:foc?1.8:1.1,col:[.3,.6,1],src:B});damage(f,foc?9000:4000)}}}
+function updateDrones(dt){for(const q of drones){q.t+=dt;const a=q.t*1.6+q.k*1.571;q.pos=[q.u.pos[0]+Math.cos(a)*14,q.u.pos[1]+9+Math.sin(q.t*3+q.k)*1.5,q.u.pos[2]+Math.sin(a)*14];
+  const f=nearest(q.pos,foes,130);q.yaw=f?Math.atan2(f.pos[0]-q.pos[0],f.pos[2]-q.pos[2]):a;q.cd-=dt;
+  if(f&&q.cd<=0){q.cd=.45;bpush({a:q.pos.slice(),b:f.pos.slice(),t:0,life:.2,w:.9,col:[1,.15,.1]});damage(f,q.dmg)}}
+ drones=drones.filter(q=>q.t<9&&!q.u.dead)}
+const isBreak=()=>!foes.length&&!queue.length;
+const pairId=()=>B.id==='duke'?'emp':B.id==='emp'?'duke':null;
+function releaseBoth(){const id=pairId();if(!running||!id||!save.lv[id]||!isBreak()||allies.some(a=>a.id===id&&!a.dead))return;summon(B,id,1,30);breakT=Math.max(breakT,7)}
+let shakeT=0,shaken=null;
+function handshake(dt){const d=allies.find(a=>a.id==='duke'&&!a.dead),e=allies.find(a=>a.id==='emp'&&!a.dead);
+ if(d&&e&&isBreak()&&(!story||story.stage===2)&&shaken!==d&&shaken!==e&&shakeT<=0){shakeT=3.2;shaken=d===B?e:d;breakT=Math.max(breakT,5);say('Рукостискання!',2.5)}
+ if(shakeT>0&&d&&e){shakeT-=dt;const a=d===P||d===B?d:e,b=a===d?e:d,k=a.d.scale+b.d.scale,goal=local(a,[-1.9*k/a.d.scale,0,3*k/a.d.scale]);
+  const palm=u=>{if(!u.pm)return null;const i=MODELS[u.id].parts.findIndex(p=>p.parent!=null&&p.piv[0]<0);return xf(u.pm[i],u.id==='duke'?[-1.95,-1.4,.35]:[-2.5,-1,.4])};
+  const ha=palm(a),hb=palm(b),to=shakeT<2.6&&ha&&hb?V.add(b.pos,V.sub(ha,hb)):goal;b.pos=V.add(b.pos,V.mul(V.sub(to,b.pos),Math.min(1,dt*5)));b.yaw=a.yaw+Math.PI;const up=shakeT>.4&&shakeT<2.6?1:0;
+  for(const u of[a,b]){u.shake+=(up-u.shake)*Math.min(1,dt*6);u.pitch=0}if(up&&shakeT<2)a.shake=b.shake=1+Math.sin(shakeT*14)*.07;return true}
+ shakeT=0;for(const u of allies)u.shake=0;return false}
+
+const bossBeam=(a,t,dmg,col,w=.8)=>{if(absorb(a,t,dmg))return;bpush({a,b:t.pos.slice(),t:0,life:.2,w,col});damage(t,dmg)};
+function addLasers(f,n){for(let i=0;i<n;i++){spawn('lz',[f.pos[0]+Math.cos(i/n*6.283)*14,f.pos[2]+Math.sin(i/n*6.283)*14]);const l=foes[foes.length-1];l.k=i;l.n=n;l.boss=f;l.pos[1]=f.pos[1]+4}}
+function duchRetreat(f){duchDone=true;jugAt=wave+9;const x=f.pos[0],z=f.pos[2]-30;carrier={t:0,pos:[x,70,z],from:f.pos.slice(),d:{scale:1}};
+ for(const o of foes)if(o.t==='lz'){o.dead=true;boom(o.pos,4,[1,.2,.5])}say('Герцогиня відлітає в материнський корабель! +'+f.d.coin+' монет',5)}
+// літаючі лазери б'ють з-за спини
+function lzAI(f,dt){const u=allies.filter(a=>!a.dead)[f.k%Math.max(1,allies.filter(a=>!a.dead).length)];if(!u)return;
+ const a=u.yaw+3.14+Math.sin(TIME*.9+f.k*1.7)*1.6,d=20+(f.k%3)*5,goal=[u.pos[0]+Math.sin(a)*d,u.pos[1]+6+(f.k%4)*2,u.pos[2]+Math.cos(a)*d],v=V.sub(goal,f.pos),l=V.len(v);
+ if(l>1)f.pos=V.add(f.pos,V.mul(V.norm(v),Math.min(l,f.d.speed*dt)));collide(f);f.yaw=Math.atan2(u.pos[0]-f.pos[0],u.pos[2]-f.pos[2]);
+ if(f.cd<=0){f.cd=1.8+R();bossBeam(f.pos.slice(),u,7,[1,.15,.45],.6)}}
+function chase(f,u,keep,sp,dt){const v=V.sub(u.pos,f.pos),d=V.len(v);turn(f,Math.atan2(v[0],v[2]),dt);if(d>keep)f.pos=V.add(f.pos,V.mul(V.norm(v),Math.min(d-keep,sp*dt)));else if(d<keep*.7)f.pos=V.add(f.pos,V.mul(V.norm(v),-sp*.5*dt));collide(f);return d}
+function eyeShot(f,u,y,dmg){for(const x of[-.2,.2])bossBeam(local(f,[x,y,.8]),u,dmg,[1,.1,.2],.9)}
+function duchAI(f,u,dt){
+ if(!f.phase){f.phase=1;f.shielded=true;addLasers(f,8);say('БОС: Герцогиня! Спершу збий літаючі лазери',4)}
+ if(!f.said&&allies.some(a=>a.id==='duke'&&!a.dead)){f.said=true;f.talk=4;say('Герцогиня: «Герцогу, ти чортів зрадник!»',4)}
+ f.talk=(f.talk||0)-dt;f.eye=(f.eye===undefined?2:f.eye)-dt;
+ const lasers=foes.some(o=>o.t==='lz'&&!o.dead);
+ if(f.phase===1){chase(f,u,60,f.d.speed*.5,dt);f.pos[1]+=(u.pos[1]+14-f.pos[1])*dt;if(!lasers){f.phase=2;f.shielded=false;say('Фаза 2: Герцогиня атакує мечами та очима',3)}return}
+ if(f.phase===2&&f.hp<f.max*.55){f.phase=2.5;f.noSword=true;f.shielded=true;f.wait=3.5;boom(f.pos,16,[1,.2,.4]);say('Герцогиня втратила меч!',3);return}
+ if(f.phase===2.5){chase(f,u,55,f.d.speed,dt);f.wait-=dt;if(f.wait<=0){f.phase=3;f.noSword=false;f.shielded=false;f.hp=Math.max(f.hp,f.max*.7);addLasers(f,15);
+   for(let i=0;i<14;i++){const a=i/14*6.283;spawn(i%7===0?'big':i%3===0?'obl':'cru',[f.pos[0]+Math.cos(a)*110,f.pos[2]+Math.sin(a)*110])}boom(f.pos,24,[1,.15,.5]);say('Фаза 3: флот прибув, Герцогиню покращено!',4)}return}
+ const hard=f.phase===3,d=chase(f,u,u.r+7,f.d.speed*(hard?1.5:1),dt);
+ if(d>45&&f.warpCd<=0){warpGo(f,V.add(u.pos,[0,2,-10]));f.warpCd=hard?3:6}
+ if(d<u.r+14&&f.cd<=0){f.cd=hard?.8:1.4;f.melee=1;damage(u,hard?190:95);boom(u.pos,6,[1,.15,.35])}
+ if(f.eye<=0){f.eye=hard?1.6:2.8;eyeShot(f,u,2.8,hard?55:30)}}
+function jugAI(f,u,dt){
+ if(!f.phase){f.phase=1;f.gun=4;f.arm=7;f.las=2;f.away={};say('БОС: Juggernaut!',4)}
+ f.gun-=dt;f.arm-=dt;f.las-=dt;
+ const d=chase(f,u,u.r+9,f.d.speed,dt);if(f.warpCd<=0&&d>30){warpGo(f,V.add(u.pos,[(R()-.5)*30,3,(R()-.5)*30]));f.warpCd=2.2}
+ if(f.flipCd<=0&&shots.some(q=>!q.team&&V.len(V.sub(q.p,f.pos))<22)){if(R()<.5){flip(f,R()<.5?-1:1,0);f.flipCd=1.5}else f.flipCd=.7}
+ if(d<u.r+16&&f.cd<=0){f.cd=1;f.melee=1;damage(u,140);boom(u.pos,6,[1,.5,.1])}
+ if(f.las<=0){f.las=1.7;eyeShot(f,u,2.15,32)}
+ if(f.arm<=0&&!f.away[-1]&&!f.away[1]){f.arm=8;for(const s of[-1,1]){f.away[s]=true;fists.push({f,s,p:local(f,[s*2.6,-1,.5]),t:0,hit:0})}say('Juggernaut відділив руки!',1.5)}
+ if(f.gun<=0){f.gun=7;f.recoil=1;const m=local(f,[0,2.75,2]);bpush({a:m,b:u.pos.slice(),t:0,life:.6,w:4,col:[1,.55,.1]});boom(u.pos,18,[1,.55,.1]);
+  for(const a of allies){if(a.dead||V.len(V.sub(a.pos,u.pos))>20)continue;const v=V.sub(a.pos,f.pos),l=Math.hypot(v[0],v[2])||1,k=a.id==='duke'?230:a.id==='emp'?90:130;
+   a.dodge=0;damage(a,260);a.push=[v[0]/l*k,0,v[2]/l*k];a.flip=a.warp=null;if(a.id==='emp'){a.stun=2.8;if(a===P)say('Імператора збито з ніг!',2)}else if(a===P)say('Тебе відкинуло!',1.5)}}}
+function updateBossStuff(dt){
+ for(const q of fists){q.t+=dt;q.hit-=dt;const u=nearest(q.p,allies),back=q.t>4||!u,goal=back?local(q.f,[q.s*2.6,-1,.5]):u.pos,v=V.sub(goal,q.p),l=V.len(v);
+  q.p=V.add(q.p,V.mul(V.norm(v),Math.min(l,75*dt)));if(!back&&l<u.r+3&&q.hit<=0){q.hit=.9;damage(u,80);boom(u.pos,5,[1,.5,.1])}if(back&&l<4){q.done=true;q.f.away[q.s]=false}if(q.f.dead)q.done=true}
+ fists=fists.filter(q=>!q.done);
+ if(carrier){carrier.t+=dt;if(carrier.t>7)carrier=null}}
+function update(dt){CUR=null;
+ updateBossStuff(dt);
+ for(const u of allies.concat(foes)){if(!u.pos.every(isFinite))continue;const gy=ground(u.pos[0],u.pos[2])+(inBase()?0:1);if(u.pos[1]<gy)u.pos[1]=gy;if(!inBase()){u.pos[0]=clamp(u.pos[0],-SIZE,SIZE);u.pos[2]=clamp(u.pos[2],-SIZE,SIZE)}}
+ for(const u of allies){u.stun=(u.stun||0)-dt;if(u.push){u.pos=V.add(u.pos,V.mul(u.push,dt));u.push=V.mul(u.push,Math.max(0,1-dt*2.5));if(u.stun>0)u.pos[1]-=50*dt;collide(u);if(V.len(u.push)<6)u.push=null}}
+ for(const u of allies){u.cds=u.cds.map(c=>Math.max(0,c-dt));u.hit-=dt;u.shield-=dt;u.shieldCd-=dt;if(u.summon){u.life-=dt;if(u.life<=0&&!u.dead){u.dead=true;boom(u.pos,u.r*2,[.3,1,.85])}}}
+ // коли викликані зникають, вони забирають полеглих ворогів і телепортуються
+ if(corpses.length&&allies.some(a=>a.summon&&!a.d.infected&&a.dead&&a.life<=0)){const from=allies.find(a=>a.summon&&!a.d.infected&&a.dead);corpses.forEach((c,k)=>{if(k<30){bpush({a:c.p,b:from.pos.slice(),t:0,life:.7,w:1.2,col:[.3,1,.45]});boom(c.p,6,[.3,1,.45])}reserve.push(c.t)});
+  corpses=[];if(B.id==='cmd'){say('Полеглих забрано: '+reserve.length+'. Випусти заражених (X)',3);hud()}}
+ if(allies.some(a=>a!==B&&a.dead)){allies=allies.filter(a=>a===B||!a.dead);if(P.dead&&P!==B){if(B.gone){B.pos=P.pos.slice();B.pos[1]+=3;B.gone=false;B.inv=false;say('Меха знищена, Командир повертається',2.5)}P=B;say('Контроль: '+B.d.name,1.4)}hud()}
+ if(B.dead&&story){story.m===6?startStory6():story.m===5?startStory5():story.m===4?startStory4():story.m===3?startStory3():story.m===2?startStory2():startStory();say('Герцог упав. Місія спочатку',3);return}
+ if(B.dead){dismiss();if(Object.keys(ALLY).some(k=>save.lv[k]&&!(roster[k]&&roster[k].dead))){say('Юніта збито. Вибери іншого');return openInv()}return gameOver()}
+ if(wave&&!onBase&&!story)for(const u of allies)if((u.id==='tv'||u.id==='duke'||u.id==='emp')&&!u.announced&&!u.dead)alarm(u);
+ let ix=joy.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),iy=joy.y+(keys.KeyW?1:0)-(keys.KeyS?1:0);const il=Math.max(1,Math.hypot(ix,iy));ix/=il;iy/=il;
+ const s=Math.sin(cam.yaw),c=Math.cos(cam.yaw),sp=P.d.speed;
+ moves(P,dt);if(!P.flip&&!P.warp&&!(P.stun>0)){P.pos[0]+=(s*iy-c*ix)*sp*dt;P.pos[2]+=(c*iy+s*ix)*sp*dt;}
+ P.pos[1]+=((keys.Space||hold.up?1:0)-(keys.ShiftLeft||keys.ShiftRight||hold.down?1:0))*18*dt;
+ P.pitch+=(iy*.22-P.pitch)*dt*6;collide(P);
+ // таран: Новобранець врізається в деструктора і забирає його зброю
+ if(P.id==='rookie'&&(il>1||ix||iy||P.warp||P.flip))for(const f of foes){if(f.dead||(f.t!=='d1'&&f.t!=='d2')||V.len(V.sub(f.pos,P.pos))>P.r+f.r+2)continue;
+  const kind=f.t==='d1'?'sword':'gun';if(Object.values(P.w).includes(kind))continue;const pref=kind==='sword'?(save.rook.sword||1):-(save.rook.sword||1),s=P.w[pref]?-pref:pref;if(P.w[s])continue;
+  P.w[s]=kind;boom(f.pos,8,[1,.6,.2]);damage(f,1e9);sfx('boom');say(kind==='sword'?'Таран! Забрав меч':'Таран! Забрав пушку',2)}
+ if(onBase){P.hp=Math.min(P.max,P.hp+P.max*.3*dt)}
+ const tg=aimTarget();turn(P,tg&&firing?Math.atan2(tg.pos[0]-P.pos[0],tg.pos[2]-P.pos[2]):cam.yaw,dt);
+ if(!(P.stun>0)){
+ if(firing||keys.KeyF||hold.fire)ability(P,0,tg);
+ if(keys.KeyQ||hold.q)ability(P,1,tg);if(keys.KeyE||hold.e)ability(P,2,tg);if((keys.KeyG||hold.g)&&P.d.a[3])ability(P,3,tg);if((keys.KeyT||hold.t)&&P.d.a[4])ability(P,4,tg);if((keys.KeyZ||hold.z)&&P.d.a[5])ability(P,5,tg);}
+ const shaking=handshake(dt);allies.forEach((u,i)=>{if(u!==P&&!u.dead&&!u.gone&&!u.still&&!(story&&(story.m===3?(story.stage===35||story.stage===33||story.stage===30):(story.stage<2||story.stage===11||(story.m===2&&story.stage===13))))&&!(u.stun>0)&&!(shaking&&(u.id==='duke'||u.id==='emp')))allyAI(u,dt,i)});updateDrones(dt);updateCmdGuns(dt);if(B.gone&&P!==B&&!P.dead)B.pos=P.pos.slice();
+ P.calm=(P.calm||0)+dt;if(P.hit>0)P.calm=0;if(P.calm>2.5)P.hp=Math.min(P.max,P.hp+P.max*.05*dt);
+ if(story)storyUpdate(dt);
+ else if(onBase){}
+ else if(queue.length){spawnT-=dt;if(spawnT<=0){spawn(queue.shift());spawnT=.8}}
+ else if(!foes.length){if(breakT<=0){if(wave){const b=20+wave*5;save.coins+=b;save.best=Math.max(save.best,wave);persist();say('Хвилю відбито: +'+b+' монет')}breakT=4}
+  else{breakT-=dt;if(breakT<=0){for(const a of Object.values(roster)){a.dead=false;a.hp=a.max;if(a!==B)a.announced=false}nextWave()}}}
+
+ for(const f of foes){CUR=f;if(f.dead)continue;f.cd-=dt;f.hit-=dt;const u=nearest(f.pos,allies);if(!u)continue;
+  if(f.d.boss||f.d.minion){f.grab=f.push=null;if(f.d.minion){lzAI(f,dt);continue}moves(f,dt);if(!f.warp&&!f.flip)(story&&story.m===6?story6Boss:story&&story.m===3?story3Boss:({duch:duchAI,jug:jugAI,ast:astAI,etv:etvAI})[f.t])(f,u,dt);continue}
+  if(f.grab){const q=f.grab;q.t+=dt;const hold_=local(q.u,[(q.k-1.5)*4,2.5,11]);
+   if(q.t<.8)f.pos=V.add(f.pos,V.mul(V.sub(hold_,f.pos),Math.min(1,dt*7)));else f.pos[1]-=140*dt;
+   bpush({a:local(q.u,[q.k<2?-2.05:2.05,3.05,1.7]),b:f.pos.slice(),t:0,life:.05,w:.7,col:[1,.45,.2]});
+   if(q.t>.8&&f.pos[1]<=ground(f.pos[0],f.pos[2])+f.r){f.grab=null;f.pos[1]=ground(f.pos[0],f.pos[2])+3.4*f.d.scale;boom(f.pos,14,[1,.45,.15]);damage(f,q.dmg)}else if(q.t>3||q.u.dead)f.grab=null;continue}
+  if(f.push){f.pos=V.add(f.pos,V.mul(f.push,dt));f.push=V.mul(f.push,Math.max(0,1-dt*3));collide(f);if(V.len(f.push)<8)f.push=null;continue}
+  moves(f,dt);if(f.warp||f.flip)continue;
+  const v=V.sub(u.pos,f.pos),d=V.len(v),n=V.norm(v),reach=f.d.range+(f.t==='d1'?u.r:0);
+  if(f.t!=='cru'&&f.t!=='big'&&f.flipCd<=0&&shots.some(q=>!q.team&&V.len(V.sub(q.p,f.pos))<22&&V.dot(q.v,V.sub(f.pos,q.p))>0)){if(R()<.3){flip(f,R()<.5?-1:1,0);continue}f.flipCd=1}
+  if(f.t!=='cru'&&f.t!=='big'&&f.warpCd<=0&&d>(f.t==='obl'?100:55)){warpGo(f,V.add(u.pos,V.add(V.mul(n,-22),[(R()-.5)*20,6,(R()-.5)*20])));continue}turn(f,Math.atan2(v[0],v[2]),dt);
+  let mv=[0,0,0];if(d>reach*.8)mv=n;else if(f.t!=='d1')mv=[n[2]*f.orb,Math.sin(TIME*2+f.orb)*.3,-n[0]*f.orb];
+  for(const o of foes){if(o===f)continue;const w=V.sub(f.pos,o.pos),l=V.len(w);if(l<f.r+o.r&&l>0)mv=V.add(mv,V.mul(w,1.5/l))}
+  f.pos=V.add(f.pos,V.mul(mv,f.d.speed*dt));if(f.t!=='d1')f.pos[1]+=(u.pos[1]+(f.t==='big'?30:f.t==='cru'?22:7)-f.pos[1])*dt*.8;collide(f);f.pitch=.12;
+  if(f.cd<=0&&d<reach*1.15){f.cd=f.d.cd*(.8+R()*.4);if(f.t==='d1')f.melee=1;else f.recoil=1;
+   if(f.t==='d1'){damage(u,f.d.dmg*.7);boom(u.pos,3,[1,.2,.2]);f.pitch=.6}
+   else if(f.t==='d2')for(const x of[-1.4,1.4]){const m=local(f,[x,0,1.7]);shoot(m,V.sub(u.pos,m),{team:1,dmg:f.d.dmg*.7,speed:48,size:1.5,col:[.75,.3,1]})}
+   else if(f.t==='cru'||f.t==='big'){for(const x of[-3.5,3.5]){const m=local(f,[x,-.15,2]);eLaser(m,u,f.d.dmg*.4,[1,.25,.7],1.4)}
+    for(const x of[-.44,.44]){const m=local(f,[x,.55,3.3]);eLaser(m,u,f.d.dmg*.4,[1,.12,.1],1)}}
+   else{for(const x of[-1.55,1.55]){const m=local(f,[x,.65,1]);eLaser(m,u,f.d.dmg*.7,[1,.25,.35],.9)}
+    f.vol=((f.vol||0)+1)%3;if(!f.vol)for(const x of[-.8,.8]){const m=local(f,[x*3.6,-1.2,2.7]);shoot(m,V.sub(u.pos,m),{team:1,dmg:24,speed:40,size:2.8,col:[1,.5,.15]})}}}}
+
+ CUR=null;for(const q of shots){q.life-=dt;const steps=3;for(let i=0;i<steps&&q.life>0;i++){q.p=V.add(q.p,V.mul(q.v,dt/steps));
+   if(q.team&&q.life>0){const sk=allies.find(u=>!u.dead&&u.id==='spkt'&&V.len(V.sub(u.pos,q.p))<u.r+14);if(sk&&!q.refl){q.refl=1;q.team=0;q.v=V.mul(q.v,-1.4);q.dmg=(q.dmg||10)*2;q.life=2;boom(q.p,3,[.4,.9,1])}}
+   if(q.team&&q.life>0){const k=allies.find(u=>!u.dead&&CLAWED.includes(u.id)&&V.len(V.sub(u.pos,q.p))<u.r+6);
+    if(k&&!q.tried){q.tried=true;if(true){q.life=0;k.claw=Math.max(k.claw,.5);k.hp=Math.min(k.max,k.hp+q.dmg*.5);boom(q.p,3,[.3,1,.85]);bpush({a:q.p.slice(),b:k.pos.slice(),t:0,life:.25,w:.8,col:[.3,1,.85]});break}}}
+   const list=q.team?allies:foes;let hit=list.find(f=>!f.dead&&!(f.dodge>0)&&V.len(V.sub(f.pos,q.p))<f.r+q.size*.4);
+   if(hit||q.p[1]<ground(q.p[0],q.p[2])){q.life=0;if(q.splash){boom(q.p,q.splash*.8,q.col);for(const f of list)if(V.len(V.sub(f.pos,q.p))<q.splash+f.r)damage(f,f===hit?q.dmg:q.dmg*.5)}
+    else if(hit){damage(hit,q.dmg);fx.push({p:q.p.slice(),s:2,c:q.col,t:0,life:.18})}}}}
+ for(const b of blades){b.spin+=dt*18;const goal=b.back?local(b.u,[b.s*2.7,-1,.4]):b.goal,v=V.sub(goal,b.p),d=V.len(v);
+  if(d<3){if(b.back){b.done=true;b.u.away[b.s]=false}else{b.back=true;b.hit.clear()}}else b.p=V.add(b.p,V.mul(V.norm(v),Math.min(d,90*dt)));
+  for(const f of foes)if(!b.hit.has(f)&&V.len(V.sub(f.pos,b.p))<f.r+4){b.hit.add(f);damage(f,b.dmg);boom(f.pos,3,[1,.3,.2])}
+  if(b.u.dead){b.done=true}}
+ for(const w of waves)w.t+=dt;waves=waves.filter(w=>w.t<1);
+ for(const e of fx){e.t+=dt;if(e.v)e.p=V.add(e.p,V.mul(e.v,dt))}for(const b of beams)b.t+=dt;
+ shots=shots.filter(q=>q.life>0);fx=fx.filter(e=>e.t<e.life);beams=beams.filter(b=>b.t<b.life);blades=blades.filter(b=>!b.done);foes=foes.filter(f=>!f.dead);
+}
+
+// ---------- малювання ----------
+const hc=$('hudc'),h2=hc.getContext('2d');let W=0,H=0;
+function resize(){W=innerWidth;H=document.body.clientHeight;const d=Math.min(devicePixelRatio||1,2);cv.width=W*d;cv.height=H*d;hc.width=W*d;hc.height=H*d;h2.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);
+function proj(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=0)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*W,(.5-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5)*H]}
+function drawUnit(u,dt){BLUEF=u.t||u.id==='duke'?2:1;const id=u.id||u.t,t=TIME+(u.max%7),bob=Math.sin(t*2.4)*.3;
+ if(dt){const sp=u.last?Math.hypot(u.pos[0]-u.last[0],u.pos[2]-u.last[2])/dt:0;u.move+=(Math.min(1,sp/(u.d.speed||20))-u.move)*Math.min(1,dt*6);u.recoil=Math.max(0,u.recoil-dt*5);u.melee=Math.max(0,u.melee-dt*2.8);u.boomT=Math.max(0,(u.boomT||0)-dt);u.claw=Math.max(0,(u.claw||0)-dt*2);{u.aimT=Math.max(0,u.aimT-dt);u.aim+=((u.aimT>0?1:0)-u.aim)*Math.min(1,dt*(u.aimT>0?16:6))}}u.last=u.pos.slice();
+ u.m=model([u.pos[0],u.pos[1]+bob,u.pos[2]],u.yaw,u.pitch+u.move*.14,u.d.scale);
+ if(u.flip){const f=u.flip,k=Math.min(1,f.t/f.dur),a=f.dir*6.2832*k*k*(3-2*k);u.m=mmul(u.m,joint([0,0,0],f.ax==='x'?a:0,0,f.ax==='z'?a:0))}
+ if(u.warp)u.m=mmul(u.m,new Float32Array([.55,0,0,0, 0,.55,0,0, 0,0,2.4,0, 0,0,0,1]));
+ u.pm=[];for(const p of MODELS[id].parts){if(id==='emp'&&((u.cl&&MODELS.emp.claw.includes(u.pm.length))||(u.nh&&u.pm.length===MODELS.emp.head)||(u.nl&&u.pm.length===MODELS.emp.leg[-1]))){u.pm.push(u.m);continue}const base=p.parent==null?u.m:u.pm[p.parent],m=p.anim?mmul(base,joint(p.piv,...(()=>{const r=p.anim(u,t);if(u.aim>.01&&MODELS[id].aimSet&&MODELS[id].aimSet.includes(u.pm.length)){r[0]=(r[0]||0)-u.aim*1.2}return r})())):base;draw(p.mesh,m,u.hit>0?1:0);u.pm.push(m)}
+ if(id==='eemp')draw(BLADES.emp1,u.pm[MODELS.emp.arm[1]+1]);if(id==='duch'&&!u.noSword)for(const s of[-1,1])draw(BLADES['duke'+s],u.pm[MODELS.duch.arm[s]]);
+ if(id==='jug')for(const s of[-1,1])if(!(u.away&&u.away[s]))draw(BLADES['ja'+s],u.m);
+ if(id==='rookie'&&u.w)for(const s of[-1,1])if(u.w[s])draw(BLADES[(u.w[s]==='sword'?'rs':'rg')+s],u.pm[MODELS.rookie.arm[s]]);
+ if(id==='duke')for(const s of[-1,1])if(!u.away[s])draw(BLADES['duke'+s],u.pm[MODELS.duke.arm[s]]);if(id==='emp')draw(BLADES.emp1,u.pm[MODELS.emp.arm[1]+1]);
+ // реактивне полум'я: усі літають
+ u.jets=(id==='klesh'?[[-.78,-1.35,-1.05],[.78,-1.35,-1.05]]:id==='tv'?[[-.45,-1.15,-1.08],[.45,-1.15,-1.08]]:id==='emp'?[[-.6,.05,-1.15],[.6,.05,-1.15]]:id==='cru'||id==='big'?[[-.8,0,-4.3],[.8,0,-4.3]]:[[0,-1.3,-.7]]).map(q=>xf(u.m,q))}
+function unitGlows(u,pulse){const id=u.id||u.t,red=u.t||u.id==='duke',GC=red?[1,.18,.1]:[.15,.38,1];MODELS[id].parts.forEach((p,i)=>{for(const[q,s]of p.mesh.glows)glow(xf(u.pm[i],q),s*u.d.scale,...GC,pulse)});
+ const k=1+.3*Math.sin(TIME*25+u.max);for(const j of u.jets)glow(j,(1+u.move*1.6)*k*u.d.scale,...(red?[1,.3,.15]:[.25,.55,1]),.25+u.move*.35)}
+function xf(m,p){return[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]]}
+let lastT=0;
+function render(){
+ const dt=running?Math.min(.05,Math.max(0,TIME-lastT)):0;lastT=TIME;
+ const dist=15+P.d.scale*7,cp=Math.cos(cam.pitch),tgt=[P.pos[0],P.pos[1]+4,P.pos[2]];
+ const eye=[tgt[0]-Math.sin(cam.yaw)*cp*dist,tgt[1]+Math.sin(cam.pitch)*dist,tgt[2]-Math.cos(cam.yaw)*cp*dist];
+ eye[1]=Math.max(eye[1],ground(eye[0],eye[2])+2);if(inBase()){eye[0]=clamp(eye[0],-31,31);eye[2]=clamp(eye[2],-41,41);eye[1]=Math.min(eye[1],29)}camera(eye,tgt,W/H,W<H?1.25:1.05);
+ gl.viewport(0,0,cv.width,cv.height);gl.depthMask(true);gl.clearColor(.52,.62,.8,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ beginSolid();draw(world,model([0,0,0]));if(inBase())draw(baseMesh,model([0,0,0]));
+ const al=allies.filter(a=>!a.dead&&!a.gone);
+ for(const u of al)drawUnit(u,dt);
+ for(const f of foes)drawUnit(f,dt);
+ storySolid();story2Solid();story2Core();story3Solid();story4Solid();story5Solid();
+ BLUEF=0;for(const q of fists){const mm=model([0,0,0],TIME*14,1.2,q.f.d.scale),o=xf(mm,[q.s*2.65,-1.3,.5]);mm[12]=q.p[0]-o[0];mm[13]=q.p[1]-o[1];mm[14]=q.p[2]-o[2];draw(BLADES['ja'+q.s],mm)}
+ if(carrier){BLUEF=2;draw(MODELS.carrier.parts[0].mesh,model(carrier.pos,0,0,1));if(carrier.t<4){const k=carrier.t/4;draw(MODELS.duch.parts[0].mesh,model(V.add(carrier.from,V.mul(V.sub(carrier.pos,carrier.from),k)),0,0,1.45*(1-k*.6)))}}
+ for(const q of drones)draw(MODELS.drone.parts[0].mesh,model(q.pos,q.yaw||0,0,1.5));BLUEF=1;if(cmdGuns.length&&!MODELS.cmdgun)MODELS.cmdgun=gunBuild();for(const q of cmdGuns)draw(MODELS.cmdgun.parts[0].mesh,model(q.pos,q.yaw||0,0,2.2));BLUEF=0;
+ for(const b of blades){const m=model([0,0,0],b.spin,1.4,b.u.d.scale),o=xf(m,[b.s*2.65,-1,.35]);m[12]=b.p[0]-o[0];m[13]=b.p[1]-o[1];m[14]=b.p[2]-o[2];draw(BLADES['duke'+b.s],m)}
+ beginGlow();storyDraw();
+ for(const[p,s,c]of world.glows)glow(p,s,c[0],c[1],c[2],.3);
+ const pulse=.24+.07*Math.sin(TIME*2.5);
+ for(const u of[...al,...foes])unitGlows(u,pulse);
+ for(const u of al)if(u.d.infected||u.medic)glow(u.pos,u.r*2.5,.25,1,.4,.3);
+ for(const w of waves)for(let k=0;k<(w.lt?1:3);k++){const r=(w.t-k*.12)*(w.sp||190);if(r>0)for(let i=0;i<(w.lt?36:90);i++){const a=i*(w.lt?.1745:.0698);glow([w.p[0]+Math.cos(a)*r,w.p[1],w.p[2]+Math.sin(a)*r],4+r*.03,1,.14,.1,.6*(1-w.t))}}
+ for(const q of drones)glow(q.pos,4,1,.15,.1,.45);for(const q of cmdGuns)glow(q.pos,6,.2,.45,1,.5);
+ for(const u of al)if(u.shield>0)for(let i=0;i<46;i++){const y=1-2*(i+.5)/46,r=Math.sqrt(1-y*y),a=i*2.4+TIME*2,R2=u.r*1.7;glow([u.pos[0]+Math.cos(a)*r*R2,u.pos[1]+y*R2,u.pos[2]+Math.sin(a)*r*R2],1.8,1,.12,.1,.5)}
+ for(const b of blades)glow(b.p,5,1,.2,.15,.6);
+ for(const q of shots){const d=V.norm(q.v);for(let i=0;i<4;i++)glow(V.sub(q.p,V.mul(d,i*q.size*.7)),q.size*(1.4-i*.22),...ecol(q.src,q.col),.9-i*.18);glow(q.p,q.size*.5,1,1,1,.9)}
+ for(const b of beams){const k=1-b.t/b.life,v=V.sub(b.b,b.a),n=Math.ceil(V.len(v)/(b.w*.5));for(let i=0;i<=n;i++)glow(V.add(b.a,V.mul(v,i/n)),b.w*(.6+k),...ecol(b.src,b.col),.5*k)}
+ for(const e of fx){const k=1-e.t/e.life;glow(e.p,e.s*(1.5-k*.5),...e.c,k*.85)}
+
+ h2.clearRect(0,0,W,H);if(!running)return;
+ const tg=aimTarget();
+ for(const u of[...foes,...al.filter(a=>a!==P)]){const p=proj([u.pos[0],u.pos[1]+4.6*u.d.scale,u.pos[2]]);if(!p)continue;const w=u.r*14;
+  h2.fillStyle='#000a';h2.fillRect(p[0]-w/2,p[1],w,4);h2.fillStyle=u.t?'#ff5a4a':'#58d6c0';h2.fillRect(p[0]-w/2,p[1],w*Math.max(0,u.hp/u.max),4)}
+ if(tg){const p=proj(tg.pos);if(p){h2.strokeStyle='#f0c24b';h2.lineWidth=2;h2.beginPath();h2.arc(p[0],p[1],18,0,6.3);h2.stroke()}}
+ h2.font='600 16px Rubik,sans-serif';h2.textAlign='center';h2.fillStyle='#f0c24b';
+ for(const e of fx)if(e.text){const p=proj(e.p);if(p)h2.fillText(e.text,p[0],p[1]-e.t*40)}
+ const boss=foes.find(f=>f.d.boss);if(boss){const w=Math.min(340,W*.7),x=(W-w)/2,y=H*.17;h2.fillStyle='#000b';h2.fillRect(x,y,w,9);h2.fillStyle='#ff3d6e';h2.fillRect(x,y,w*Math.max(0,boss.hp/boss.max),9);
+  h2.fillStyle='#fff';h2.fillText(boss.d.name+(boss.t==='duch'?' · фаза '+Math.min(3,Math.ceil(boss.phase||1))+(boss.shielded?' (щит)':''):''),W/2,y-6);h2.fillStyle='#f0c24b'}
+ // радар
+ const r=Math.min(52,W*.12),cx=W-r-14,cy=r+$('top').offsetHeight+16;h2.fillStyle='rgba(20,23,34,.75)';h2.beginPath();h2.arc(cx,cy,r,0,6.3);h2.fill();
+ const dot=(u,col,sz)=>{const dx=u.pos[0]-P.pos[0],dz=u.pos[2]-P.pos[2],s=Math.sin(cam.yaw),c=Math.cos(cam.yaw);let x=-(dx*c-dz*s),y=-(dx*s+dz*c);x*=r/110;y*=r/110;const l=Math.hypot(x,y);if(l>r-3){x*=(r-3)/l;y*=(r-3)/l}h2.fillStyle=col;h2.fillRect(cx+x-sz/2,cy+y-sz/2,sz,sz)};
+ foes.forEach(f=>dot(f,'#ff5a4a',f.t==='obl'||f.t==='cru'?6:4));al.forEach(a=>dot(a,a===P?'#fff':'#58d6c0',5));
+}
+
+// ---------- інтерфейс ----------
+const thumbs={};
+function makeThumbs(){cv.width=cv.height=256;gl.viewport(0,0,256,256);
+ for(const id of Object.keys(ALLY).filter(k=>!ALLY[k].hidden)){gl.depthMask(true);gl.clearColor(.17,.19,.27,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);camera(id==='emp'?[8,3,22]:id==='tv'?[8,2.5,17]:[6,2.2,id==='duke'?16:12.5],[0,id==='emp'?.2:id==='tv'?.1:-.1,0],1,.8);beginSolid();gl.uniform1f(U.fogK,0);
+  BLUEF=id==='duke'?2:1;const m=model([0,0,0]);for(const p of MODELS[id].parts)draw(p.mesh,m);if(id==='duke'){draw(BLADES['duke-1'],m);draw(BLADES['duke1'],m)}
+  if(id==='rookie'){const w=hands();for(const s of[-1,1])if(w[s])draw(BLADES[(w[s]==='sword'?'rs':'rg')+s],m)}
+  beginGlow();for(const p of MODELS[id].parts)for(const[q,s]of p.mesh.glows)glow(q,s,1,.18,.1,.24);thumbs[id]=cv.toDataURL()}}
+function hangar(){$('hangar').innerHTML=Object.entries(ALLY).filter(([,d])=>!d.hidden).map(([id,d])=>{const own=save.lv[id],down=started&&roster[id]&&roster[id].dead,sel=save.sel===id;
+ return`<div class="card ${own?'':'lock'} ${sel?'sel':''}"><img src="${thumbs[id]}" alt="${d.name}"><div><h3>${d.name}</h3>${own?'Є в інвентарі':d.price?'Ціна: '+d.price+' монет':'Вибий із кейса'}<br><button data-u="${id}" ${(!own&&!(d.price<=save.coins))||down||sel?'disabled':''}>${!own?(d.price?'Купити за '+d.price:'Закрито'):down?'Збитий до кінця хвилі':sel?'Обрано':'Вибрати'}</button>${extra(id)}</div></div>`}).join('')}
+function extra(id){const b=(x,t,off)=>`<button data-x="${x}" ${off?'disabled':''}>${t}</button>`,r=save.rook;
+ if(id==='rookie'){const base=!r.sword?b('sl','Меч у ліву руку · 30',save.coins<30)+b('sr','Меч у праву руку · 30',save.coins<30):b('swap','Поміняти руки')+(r.gun?b('','Максимальний рівень',true):b('gun','Пушка на другу руку · 50',save.coins<50));return base}
+ if(id==='cmd')return cmdBtn();
+ return''}
+function upgrade(x){const r=save.rook;
+ // екранні «ліва/права» з погляду гравця, що дивиться у спину юніта
+ if((x==='sl'||x==='sr')&&!r.sword&&save.coins>=30){save.coins-=30;r.sword=x==='sl'?1:-1}
+ else if(x==='gun'&&r.sword&&!r.gun&&save.coins>=50){save.coins-=50;r.gun=true}
+ else if(x==='swap'&&r.sword)r.sword=-r.sword;
+ else if(x==='g')save.cfg.g=save.cfg.g==='tv'?'duke':'tv';else if(x==='t')save.cfg.t=save.cfg.t==='med'?'emp':'med';
+ persist();if(roster.rookie)roster.rookie.w=hands();if(roster.cmd){roster.cmd.d=cmdDef();roster.cmd.cds[3]=roster.cmd.cds[4]=0}
+ makeThumbs();resize();hud()}
+$('hangar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='cmdup'){cmdUpgrade();return hangar()}if(b.dataset.x!==undefined){upgrade(b.dataset.x);return hangar()}const id=b.dataset.u,pr=ALLY[id].price;
+ if(!save.lv[id]){if(!pr||save.coins<pr)return;save.coins-=pr;save.lv[id]=1;persist()}else choose(id);hangar()};
+function openInv(){openMenu();$('play').textContent=started?'У бій':'Грати'}
+let hudKey='';
+function hud(){
+ const btn=(h,n,k,cls='')=>`<button data-h="${h}" class="${cls}"><kbd>${k}</kbd><b>${n}</b><i></i></button>`;
+ $('acts').innerHTML=btn('up','Вгору','Пробіл')+btn('down','Вниз','Shift')+btn('flip','Переворот','C')+btn('warp','Варп','R / ПКМ')+P.d.a.map((a,i)=>btn(['fire','q','e','g','t','z'][i],a.n,['ЛКМ · F','Q','E','G','T','Z'][i],i?'':'primary')).join('')+(B.id==='cmd'&&P.id!=='mech'?btn('control','Контроль','V')+((save.cmdLv||0)>=2?btn('mode','Режим: '+CMD_MODES[cmdModeKey].n,'Y'):''):'')+(B.id==='cmd'?btn('gmode','Пушки: '+GUN_MODES[gunMode].n,'U'):'')+(B.id==='cmd'&&P.id!=='mech'&&(save.cmdLv||0)>=3?btn('mech','Меха','M'):'')+(pairId()&&save.lv[pairId()]?btn('both','Обоє','H'):'')+(B.id==='cmd'&&P.id!=='mech'&&reserve.length?btn('inf','Заражені ×'+reserve.length,'X'):'');
+ $('baseBtn').textContent=onBase?'У бій':'На базу';
+ $('acts').classList.toggle('many',$('acts').children.length>8);
+ $('acts').querySelectorAll('button').forEach(b=>{const h=b.dataset.h;
+  if(h==='both'){b.onpointerdown=e=>{e.preventDefault();if(!isBreak())return say('Тільки на перерві між хвилями',1.6);releaseBoth()};return}
+  if(h==='inf'){b.onpointerdown=e=>{e.preventDefault();callInfected()};return}
+  if(h==='control'){b.onpointerdown=e=>{e.preventDefault();control()};return}
+  if(h==='mech'){b.onpointerdown=e=>{e.preventDefault();summonMech()};return}
+  if(h==='gmode'){b.onpointerdown=e=>{e.preventDefault();cycleGuns()};return}
+   if(h==='mode'){b.onpointerdown=e=>{e.preventDefault();cmdToggleMode()};return}
+  if(h==='flip'){b.onpointerdown=e=>{e.preventDefault();doFlip()};return}
+  if(h==='warp'){b.onpointerdown=e=>{e.preventDefault();if(P.warpCd>0)return;warpMode=!warpMode;say(warpMode?'Клікни точку, куди летіти':'',warpMode?6:0)};return}
+  b.onpointerdown=e=>{e.preventDefault();hold[h]=true;b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>hold[h]=false});
+}
+
+function cmdBuild(){const A=[.14,.17,.27],D=[.07,.08,.12],K=[.03,.03,.05],S=[.55,.6,.7],Bl=[.25,.55,1],m=new Clay();
+ MUZZLE.cmd.splice(0,MUZZLE.cmd.length,[-.92,.86,1.58],[.92,.86,1.58]);
+ // тулуб: нагрудник, живіт, пояс, комір (ядра немає)
+ m.ball([0,1.12,0],[.54,.6,.4],A,0,.02);m.box([0,1.28,.35],[.36,.22,.07],D,0);m.box([0,.98,.38],[.3,.16,.05],D,0);
+ m.box([0,1.12,.4],[.3,.025,.03],Bl,.9);m.box([0,.85,.4],[.22,.025,.03],Bl,.9);
+ m.ball([0,.62,0],[.4,.2,.32],D,0,.02);m.box([0,.6,.3],[.14,.1,.05],S,0);
+ m.limb([0,1.62,0],[0,1.85,0],.2,.16,D,0);
+ // ранець зі спини з двигунами
+ m.box([0,1.15,-.5],[.36,.42,.12],D,0);for(const s of[-1,1]){m.limb([s*.16,.9,-.6],[s*.16,.55,-.62],.09,.12,K,0);m.ball([s*.16,.5,-.62],.09,Bl,1)}
+ // шолом: купол, щелепа, візор, антена
+ m.ball([0,2.05,0],[.31,.33,.31],A,0,.02);m.box([0,1.88,.2],[.2,.1,.1],D,0);m.box([0,2.06,.28],[.23,.06,.05],Bl,.95);m.box([0,2.33,-.02],[.05,.06,.3],D,0);m.limb([.26,2.12,-.05],[.27,2.55,-.12],.025,.02,D,0);
+ for(const s of[-1,1]){
+  // плече, плече-наплічник, лікоть
+  m.ball([s*.66,1.52,0],.28,A,0,.02);m.box([s*.72,1.68,0],[.24,.07,.3],D,0);m.box([s*.72,1.68,.31],[.2,.03,.02],Bl,.9);
+  m.limb([s*.66,1.52,0],[s*.95,.98,.08],.16,.13,A,0);m.ball([s*.95,.98,.08],.15,D,0);
+  // передпліччя вперед, на ньому лазер-ґантлет
+  m.limb([s*.95,.98,.08],[s*.92,.9,.7],.14,.12,D,0);m.box([s*.92,.9,.55],[.16,.15,.3],A,0);m.box([s*.92,1.05,.52],[.06,.03,.22],Bl,.9);
+  m.limb([s*.92,.88,.7],[s*.92,.86,1.5],.095,.07,K,0);m.ring([s*.92,.86,1.05],.1,.028,Bl);m.ring([s*.92,.86,1.3],.085,.022,Bl);m.ball([s*.92,.86,1.54],.065,Bl,1);
+  m.ball([s*.92,.72,.78],.1,K,0);
+  // ноги: стегно, коліно з захистом, гомілка, чобіт
+  m.box([s*.45,.45,0],[.12,.2,.2],D,0);m.limb([s*.28,.5,0],[s*.34,-.4,0],.21,.16,A,0);m.ball([s*.34,-.4,.03],.17,D,0);m.box([s*.34,-.4,.2],[.12,.1,.05],Bl,.8);
+  m.limb([s*.34,-.4,0],[s*.36,-1.2,.04],.16,.12,D,0);m.box([s*.36,-1.36,.14],[.18,.1,.3],K,0);m.box([s*.36,-.9,.16],[.1,.3,.05],A,0)}
+ return {parts:[{mesh:m.mesh(),piv:[0,0,0],parent:null}]}}
+function gunBuild(){const A=[.16,.19,.28],D=[.07,.08,.12],Bl=[.25,.55,1],m=new Clay();
+ m.ball([0,0,0],[.45,.38,.8],A,0,.02);m.box([0,.38,-.1],[.1,.08,.5],D,0);
+ for(const s of[-1,1]){m.limb([s*.22,0,.4],[s*.22,0,2.1],.12,.09,D,0);m.ring([s*.22,0,1.6],.11,.03,Bl);m.ball([s*.22,0,2.15],.1,Bl,1);
+  m.limb([s*.4,0,-.2],[s*.95,-.05,-.7],.1,.05,A,0);m.ball([s*.95,-.05,-.72],.08,Bl,1)}
+ m.ball([0,-.2,-.75],.18,Bl,.8);
+ return{parts:[{mesh:m.mesh(),piv:[0,0,0],parent:null}]}}
+function mechBuild(){const A=[.22,.25,.3],D=[.12,.13,.16],K=[.07,.08,.1],G=[.95,.35,.1],C=[.2,1,.9];const m=new Clay();
+ m.ball([0,1.15,0],[.58,.62,.5],A,0,.02);m.ring([0,1.15,0],.6,.03,K);
+ m.box([0,1.12,.42],[.36,.36,.06],D,0);m.ball([0,1.12,.5],.13,G,1);
+ m.box([0,.5,0],[.42,.18,.34],D,0);
+ m.ball([0,2.0,0],.3,A,0,.02);m.box([0,2.0,.26],[.24,.08,.07],C,1);m.ball([-.1,2.02,.3],.05,C,1);m.ball([.1,2.02,.3],.05,C,1);
+ m.ball([-1.02,1.5,0],.28,A,0,.02);m.ball([1.02,1.5,0],.28,A,0,.02);
+ m.limb([-1.02,1.5,0],[-1.25,.85,.1],.2,.14,A,0);m.limb([1.02,1.5,0],[1.25,.85,.1],.2,.14,A,0);
+ m.limb([-1.25,.85,.1],[-1.3,.35,.35],.13,.1,D,0);m.limb([1.25,.85,.1],[1.3,.35,.35],.13,.1,D,0);
+ m.box([-1.3,.3,.7],[.12,.12,.36],K,0);m.box([1.3,.3,.7],[.12,.12,.36],K,0);
+ m.ball([-1.3,.3,1.1],.1,G,1);m.ball([1.3,.3,1.1],.1,G,1);
+ m.limb([-.45,.4,0],[-.5,-.8,0],.26,.17,A,0);m.limb([.45,.4,0],[.5,-.8,0],.26,.17,A,0);
+ m.ball([-.5,-.85,0],.17,D,0,.02);m.ball([.5,-.85,0],.17,D,0,.02);
+ m.limb([-.5,-.85,0],[-.52,-1.7,0],.16,.11,D,0);m.limb([.5,-.85,0],[.52,-1.7,0],.16,.11,D,0);
+ m.box([-.52,-1.88,.18],[.26,.1,.38],K,0);m.box([.52,-1.88,.18],[.26,.1,.38],K,0);
+ m.ball([-.52,-1.95,-.02],.09,C,1);m.ball([.52,-1.95,-.02],.09,C,1);
+ m.box([0,.9,-.5],[.26,.4,.1],K,0);
+ m.ball([-.52,-2.0,.5],.1,G,1);m.ball([.52,-2.0,.5],.1,G,1);
+ return {parts:[{mesh:m.mesh(),piv:[0,0,0],parent:null}]}}
+function cmdVisual(){if(!MODELS.cmd)return;if(!MODELS.cmd._newBase)MODELS.cmd._newBase=cmdBuild().parts;const lv=save.cmdLv||0;
+ if(lv<2){MODELS.cmd.parts=MODELS.cmd._newBase;return}
+ const R=[.25,.55,1],G=[.25,.55,1],L=[.92,.96,1],K=[.03,.03,.03];const x=new Clay();
+ x.limb([0,1.1,-.42],[0,1.25,-.95],.1,.08,R,0);x.ball([0,1.25,-.98],.09,L,1);
+ x.box([-.7,.72,.15],[.05,.05,.42],L,.9);x.box([.7,.72,.15],[.05,.05,.42],L,.9);
+ if(lv>=3){x.limb([-.8,.5,.3],[-.95,.5,.9],.09,.07,K,0);x.ball([-.95,.5,.95],.08,G,1);
+  x.limb([.8,.5,.3],[.95,.5,.9],.09,.07,K,0);x.ball([.95,.5,.95],.08,G,1)}
+ MODELS.cmd.parts=MODELS.cmd._newBase.concat([{mesh:x.mesh(),piv:[0,0,0],parent:null}])}
+const CMD_HP0=ALLY.cmd.hp,CMD_ARMOR=[1,1.3,1.6,2];
+function cmdApplyArmor(){const k=CMD_ARMOR[save.cmdLv||0]||1;ALLY.cmd.hp=Math.round(CMD_HP0*k);ALLY.cmd.scale=ALLY.emp.scale*.75;if(B&&B.id==='cmd'){B.max=ALLY.cmd.hp;B.hp=Math.min(B.hp,B.max)}}
+const CMD_MODES={laser:{n:'Лазер',cd:1,dmg:2500,t:'blaster'},cannon:{n:'Гармата',cd:5,dmg:15000,t:'blaster'}};
+let cmdModeKey='laser';
+function cmdSetMode(m){cmdModeKey=m;if(ALLY.cmd)Object.assign(ALLY.cmd.a[0],CMD_MODES[m])}
+function cmdToggleMode(){cmdSetMode(cmdModeKey==='laser'?'cannon':'laser');hud();say('Режим: '+CMD_MODES[cmdModeKey].n,1.6)}
+cmdSetMode('laser');
+const CMD_UP=[200,400,800];
+function cmdCap(){return [20,35,50,65][save.cmdLv||0]||20}
+function cmdUpgrade(){if(!save.lv.cmd)return say('Спершу відкрий Командира в крейті за 500',2.2);const l=save.cmdLv||0;if(l>=3)return say('Командир на максимумі',1.8);const c=CMD_UP[l];if(save.coins<c)return say('Бракує монет: '+c,1.8);save.coins-=c;save.cmdLv=l+1;persist();if(MODELS.cmd)cmdVisual();cmdApplyArmor();say('Командир: прокачка '+(l+1)+'/3, заражених до '+cmdCap(),3);hud()}
+function cmdLabel(){const l=save.cmdLv||0;return l>=3?'Командир MAX':'Прокачка командира · '+CMD_UP[l]}
+function cmdBtn(){const l=save.cmdLv||0,off=!save.lv.cmd||l>=3||save.coins<CMD_UP[l];return`<button data-x="cmdup" ${off?'disabled':''}>${cmdLabel()}</button>`}
+ALLY.strider2={name:'Покращений страйдер',hidden:true,hp:Math.round(ALLY.strider.hp*1.6),speed:ALLY.strider.speed*1.1,scale:ALLY.strider.scale*1.3,r:ALLY.strider.r*1.3,info:'Покращений страйдер: більше HP, сильніші гармати.',a:ALLY.strider.a.map(x=>Object.assign({},x,{dmg:Math.round((x.dmg||0)*1.5)}))};
+ALLY.mech={name:'Меха',hidden:true,hp:Math.round(ALLY.emp.hp*.3),speed:ALLY.emp.speed,scale:ALLY.duke.scale*.9,r:ALLY.duke.r*.9,info:'Меха командира: 30% HP Імператора.',a:ALLY.emp.a};
+ALLY.cmd.scale=ALLY.emp.scale;
+ALLY.emp.hp=Math.round(ALLY.emp.hp*3);ALLY.emp.a=ALLY.emp.a.map(x=>Object.assign({},x,{dmg:Math.round((x.dmg||0)*2*1.5)}));
+const mulDmg=(id,k,cdk)=>{if(!ALLY[id]||!ALLY[id].a)return;ALLY[id].a=ALLY[id].a.map(x=>Object.assign({},x,{dmg:Math.round((x.dmg||0)*k),cd:cdk?(x.cd||1)*cdk:x.cd}))};
+mulDmg('tv',1.95);mulDmg('duke',1.99);
+ALLY.tv.hp=Math.round(ALLY.tv.hp*1.95);
+
+function summonMech(){if(!running||B.id!=='cmd')return;if((save.cmdLv||0)<3)return say('Меха відкривається на максимальній прокачці командира',2.2);if(false){const mm=new Clay();const A=[.2,.23,.28],D=[.1,.11,.14],G=[.95,.35,.1],C=[.2,1,.9],K=[.07,.08,.1];
+ mm.ball([0,1.1,0],[.62,.62,.52],A,0,.02);mm.ring([0,1.1,0],.62,.03,K);mm.box([0,.42,0],[.44,.14,.36],D,0);
+ mm.ball([0,1.98,0],.3,A,0,.02);mm.box([0,1.98,.26],[.24,.1,.08],C,1);mm.ring([0,1.98,0],.3,.025,K);mm.limb([0,2.25,0],[0,2.5,0],.04,.03,D,0);mm.ball([0,2.52,0],.06,G,1);
+ mm.box([0,1.15,-.52],[.46,.5,.1],K,0);mm.box([0,.75,-.62],[.14,.22,.08],G,.7);
+ mm.ball([-1.04,1.36,0],.28,A,0,.02);mm.ball([1.04,1.36,0],.28,A,0,.02);
+ mm.limb([-1.04,1.36,0],[-1.2,.5,.2],.2,.14,A,0);mm.limb([1.04,1.36,0],[1.2,.5,.2],.2,.14,A,0);
+ mm.limb([-1.2,.5,.2],[-1.25,-.1,.25],.14,.1,D,0);mm.limb([1.2,.5,.2],[1.25,-.1,.25],.14,.1,D,0);
+ mm.box([-1.25,-.2,.3],[.24,.14,.3],D,0);mm.box([1.25,-.2,.3],[.24,.14,.3],D,0);
+ mm.limb([-.46,.4,0],[-.5,-.9,0],.24,.16,A,0);mm.limb([.46,.4,0],[.5,-.9,0],.24,.16,A,0);
+ mm.ball([-.5,-.95,0],.16,D,0,.02);mm.ball([.5,-.95,0],.16,D,0,.02);
+ mm.limb([-.5,-.95,0],[-.52,-1.9,0],.14,.1,D,0);mm.limb([.5,-.95,0],[.52,-1.9,0],.14,.1,D,0);
+ mm.box([-.52,-2.0,.14],[.28,.1,.4],D,0);mm.box([.52,-2.0,.14],[.28,.1,.4],D,0);
+ mm.ball([-.52,-2.0,-.02],.09,C,1);mm.ball([.52,-2.0,-.02],.09,C,1);
+ mm.ball([-.52,-2.1,.45],.1,G,1);mm.ball([.52,-2.1,.45],.1,G,1);
+ }if(!MODELS.mech)MODELS.mech=mechBuild();summon(B,'mech',1,1e9);const k=allies[allies.length-1];k.summon=false;k.still=false;k.hp=k.max=Math.round(ALLY.emp.hp*.3);k.pos=[B.pos[0]+6,B.pos[1]+4,B.pos[2]];P=k;B.gone=true;B.inv=true;hud();say('Ти керуєш мехою! Командир сховався, поки меха жива',2.8)}
+addEventListener('keydown',e=>{if(e.code==='KeyM')summonMech()});
+function callInfected(){if(!running||!reserve.length||B.id!=='cmd'||onBase)return;
+ // на полі до 20 заражених одночасно, решта чекає в запасі
+ const free=cmdCap()-allies.filter(a=>a.d.infected&&!a.dead).length;if(free<=0)return say('На полі вже '+cmdCap()+' заражених',1.6);
+ const list=reserve.splice(0,free);for(const t of list){const n=allies.length;summon(B,'i_'+t,1,35);const u=allies[n],a=R()*6.28,k=12+R()*30;u.call='inf';u.pos=[B.pos[0]+Math.cos(a)*k,B.pos[1]+4+R()*8,B.pos[2]+Math.sin(a)*k];collide(u)}
+ say('Заражені за Альянс: '+list.length,2.5);hud()}
+function stats(){$('cross').style.display=running?'block':'none';storyText();$('coins').textContent=save.coins+' монет';$('uname').textContent=P.d.name;$('hp').firstElementChild.style.width=Math.max(0,P.hp/P.max*100)+'%';
+ $('winfo').textContent=`Хвиля ${wave} · ворогів ${foes.length+queue.reduce((n,t)=>n+(t==='obl+'?(wave>=4?3:2):1),0)}`;
+ const left={flip:P.flipCd/1.4,warp:P.warpCd/(P.d.warpCd||4),g:P.d.a[3]?P.cds[3]/P.d.a[3].cd:0,t:P.d.a[4]?P.cds[4]/P.d.a[4].cd:0,z:P.d.a[5]?P.cds[5]/P.d.a[5].cd:0,fire:P.cds[0]/P.d.a[0].cd,q:P.d.a[1]?P.cds[1]/P.d.a[1].cd:0,e:P.d.a[2]?P.cds[2]/P.d.a[2].cd:0};
+ $('acts').querySelectorAll('button').forEach(b=>b.lastElementChild.style.width=(left[b.dataset.h]||0)*100+'%')}
+function clearInput(){for(const k in keys)keys[k]=false;for(const k in hold)hold[k]=false;firing=false;warpMode=false;joy.x=joy.y=0;try{if(document.pointerLockElement)document.exitPointerLock()}catch(_){}}
+function openMenu(){storyButton6();storyButton();storyButton2();storyButton3();storyButton4();storyButton5();running=false;clearInput();hangar();$('menu').hidden=false;$('play').textContent=started?'Продовжити':'Грати'}
+function gameOver(){const w=wave;started=false;reset();openMenu();$('menu').querySelector('p').textContent=`Загін знищено на хвилі ${w}. Монети й юніти збережені, спробуй ще раз.`}
+function reset(){cmdApplyArmor();if(MODELS.cmd)cmdVisual();story=null;onBase=false;baseSnap=null;corpses=[];reserve=[];duchDone=false;jugAt=0;carrier=null;fists=[];shakeT=0;shaken=null;waves=[];drones=[];cmdGuns=[];foes=[];shots=[];fx=[];beams=[];blades=[];queue=[];wave=0;breakT=2;squadInit()}
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Звук: вимк':'Звук: увімк'};
+$('play').onclick=()=>{audioOn();if(started&&P.dead){say('Вибери юніта');return}$('menu').hidden=true;if(!started){reset();resumeWave();started=true}running=true;document.activeElement.blur()};
+$('pauseBtn').onclick=openMenu;
+$('restartBtn').onclick=()=>{if(!confirm('Почати гру заново? Поточний прогрес у бою буде втрачено.'))return;audioOn();save.wave=0;persist();reset();started=true;running=true;$('menu').hidden=true;hud();say('Рестарт',1.5)};
+$('crateBtn').onclick=$('menuCrate').onclick=()=>openCase(true);$('baseBtn').onclick=toBase;$('invBtn').onclick=openInv;
+let spinning=false,back='menu';
+let crateMode=false;
+const CRATE_TABLE=[['spkb',.634],['spkt',.276],['tv',.07],['duke',.01],['cmd',.009],['emp',.001]];
+const price=()=>crateMode?500:100;
+const CPITY={cmd:111,duke:100,emp:1000};
+function crateOne(){const p=save.cpity=save.cpity||{};let id=crateRoll();for(const k in CPITY)p[k]=(p[k]||0)+1;const due=Object.keys(CPITY).find(k=>p[k]>=CPITY[k]);if(due)id=due;if(id in CPITY)p[id]=0;return id}
+function crateRoll(){const r=R();let acc=0;for(const[k,p]of CRATE_TABLE){acc+=p;if(r<acc)return k}return CRATE_TABLE[0][0]}
+function openCase(c){crateMode=c===true;$('case').querySelector('h2').textContent=crateMode?'Крейт · 500':'Кейс Альянсу';$('case').querySelector('p').textContent=crateMode?'Великий Звукар 63,4% · Звукар-титан 27,6% · Телегром 7% · Герцог 1% · Командир 0,9% · Імператор 0,1%. За повторку отримуєш 50 монет.':'Страйдер 63,4% · Титан 20% · Звукар-страйдер 5% · Звукар 8% · Великий Звукар 2% · Звукар-титан 0,5% · Телегром 1% · Герцог 0,1% · Імператор 0,01%. За повторку отримуєш 50 монет.';back=$('menu').hidden?'game':'menu';running=false;clearInput();$('menu').hidden=true;$('case').hidden=false;$('drop').innerHTML='&nbsp;';$('strip').style.transition='none';$('strip').style.transform='';fill();caseState()}
+const roll=()=>{const r=R();return r<.001?'duke':r<.0011?'emp':r<.0111?'tv':r<.0161?'spkt':r<.0361?'spkb':r<.0861?'spks':r<.1661?'spk':r<.3661?'klesh':'strider'};
+// гарант: шанси справжні, але не пізніше ніж за 1/шанс відкриттів юніт випаде точно
+const PITY={emp:10000,duke:1000,tv:100,spkt:200};
+function openOne(){const p=save.pity=save.pity||{};let id=roll();for(const k in PITY)p[k]=(p[k]||0)+1;
+ const due=Object.keys(PITY).find(k=>p[k]>=PITY[k]);if(due)id=due;if(id in PITY)p[id]=0;return id}
+function pityText(){const p=save.pity||{};$('pity').textContent='Гарант через: '+Object.keys(PITY).reverse().map(k=>ALLY[k].name+' '+(PITY[k]-(p[k]||0))).join(' · ')+' відкриттів'}
+function fill(win){const rf=crateMode?crateRoll:roll;const items=Array.from({length:40},(_,i)=>i===32&&win?win:rf());$('strip').innerHTML=items.map(id=>`<div><img src="${thumbs[id]}" alt="">${ALLY[id].name}</div>`).join('')}
+function caseState(){if(!spinning&&!crateMode)pityText();if(crateMode){const p=save.cpity||{};$('pity').textContent='Гарант через: Командир '+(CPITY.cmd-(p.cmd||0))+' · Герцог '+(CPITY.duke-(p.duke||0))+' · Імператор '+(CPITY.emp-(p.emp||0))}const pr=price();$('open10').disabled=spinning||save.coins<10*pr;$('openAll').disabled=spinning||save.coins<pr;$('open').disabled=spinning||save.coins<pr;$('closeCase').disabled=spinning;$('open10').textContent='Відкрити 10 за '+(10*pr);$('openAll').textContent='На всі гроші ('+Math.floor(save.coins/pr)+')';$('open').textContent=save.coins<pr?`Бракує монет (${save.coins}/${pr})`:`Відкрити за ${pr} (є ${save.coins})`}
+$('open').onclick=()=>{const pr=price();if(spinning||save.coins<pr)return;audioOn();spinning=true;save.coins-=pr;const win=crateMode?crateOne():openOne(),isNew=!save.lv[win];if(isNew)save.lv[win]=1;else save.coins+=50;persist();
+ fill(win);const s=$('strip');s.style.transition='none';s.style.transform='';s.offsetWidth;
+ s.style.transition='transform 3.2s cubic-bezier(.1,.7,.15,1)';s.style.transform=`translateX(${$('reel').clientWidth/2-32*120-60}px)`;$('drop').textContent='Крутиться…';caseState();
+ setTimeout(()=>{spinning=false;$('drop').textContent=isNew?`Новий юніт: ${ALLY[win].name}! Вибери його в інвентарі.`:`Повторка (${ALLY[win].name}): +50 монет`;caseState()},3300)};
+function openMany(n){const pr=price(),cost=n*pr;if(spinning||n<1||save.coins<cost)return;audioOn();save.coins-=cost;const got={};let back_=0,win;
+ for(let i=0;i<n;i++){const id=crateMode?crateOne():openOne();if(!save.lv[id])save.lv[id]=1,got[id]=(got[id]||'')+' (новий)';else save.coins+=50,back_+=50;got['n'+id]=(got['n'+id]||0)+1;win=id}
+ persist();fill(win);const s=$('strip');s.style.transition='none';s.style.transform=`translateX(${$('reel').clientWidth/2-32*120-60}px)`;
+ $('drop').textContent=Object.keys(ALLY).filter(k=>got['n'+k]).map(k=>ALLY[k].name+' ×'+got['n'+k]+(got[k]||'')).join(', ')+(back_?' · за повторки +'+back_:'');caseState()}
+$('open10').onclick=()=>openMany(10);
+$('openAll').onclick=()=>openMany(Math.floor(save.coins/price()));
+$('closeCase').onclick=()=>{$('case').hidden=true;if(back==='game'&&!P.dead)running=true;else openMenu()};
+$('caseBtn').onclick=$('menuCase').onclick=()=>openCase(false);
+
+addEventListener('keydown',e=>{if(e.code==='Escape'&&running)return openMenu();if(!running)return;keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyI')openInv();if(e.code==='KeyB'&&!e.repeat)toBase();if(e.code==='KeyX'&&!e.repeat)callInfected();if(e.code==='KeyC'&&!e.repeat)doFlip();if(e.code==='KeyR'&&!e.repeat)warpKey();if(e.code==='KeyH'&&!e.repeat)releaseBoth();if(e.code==='KeyV'&&!e.repeat&&B.id==='cmd')control();if(e.code==='KeyU'&&!e.repeat&&B.id==='cmd')cycleGuns()});
+addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',clearInput);
+// ---------- мишка: захоплення курсора, камера, вогонь, варп ----------
+let drag=null,wasLocked=false,SENS=1;
+try{SENS=parseFloat(localStorage.getItem('strider_sens'))||1}catch(_){}
+const sensEl=$('sens'),sensV=$('sensV');sensEl.value=SENS;sensV.textContent=SENS.toFixed(1)+'×';
+sensEl.oninput=()=>{SENS=parseFloat(sensEl.value);sensV.textContent=SENS.toFixed(1)+'×';try{localStorage.setItem('strider_sens',SENS)}catch(_){}};
+const locked=()=>document.pointerLockElement===cv;
+function lockMouse(){try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}}
+document.addEventListener('pointerlockchange',()=>{if(locked()){wasLocked=true;return}if(wasLocked&&running)openMenu();wasLocked=false});
+// після будь-якого кліку (меню, кейс, історія) повертаємо курсор у гру
+document.addEventListener('click',()=>{if(running&&!locked())lockMouse()});
+cv.onpointerdown=e=>{if(!running)return;
+ if(!locked()){lockMouse();if(e.button===2)return warpAt(e.clientX,e.clientY);drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);return}
+ if(e.button===2)return warpAt(W/2,H/2);
+ if(warpMode)return warpAt(W/2,H/2);
+ if(e.button===0)firing=true};
+cv.onpointermove=e=>{mouse.x=e.clientX;mouse.y=e.clientY;
+ if(locked()){cam.yaw-=e.movementX*.0026*SENS;cam.pitch=clamp(cam.pitch+e.movementY*.002*SENS,-.35,1.1);return}
+ if(!drag||e.pointerId!==drag.id)return;cam.yaw-=(e.clientX-drag.x)*.006*SENS;cam.pitch=clamp(cam.pitch+(e.clientY-drag.y)*.004*SENS,-.35,1.1);drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=e=>{if(e.button===0||e.type==='pointercancel')firing=false;if(drag&&e.pointerId===drag.id)drag=null};
+cv.oncontextmenu=e=>e.preventDefault();
+addEventListener('mouseup',e=>{if(e.button===0)firing=false});
+
+if(!gl){$('menu').querySelector('p').textContent='Цей браузер не підтримує WebGL, тому 3D не запуститься. Спробуй Chrome.';$('play').disabled=true}
+else{
+ build();initStory();initStory2();initStory3();initStory4();initStory5();initStory6();grantAllUnits();for(const[k,v]of[['i_d1','d1'],['i_d2','d2'],['i_obl','iobl'],['i_cru','cru'],['i_big','big']])MODELS[k]=MODELS[v];for(const k of['duke','emp','rookie','duch'])if(MODELS[k].arm)MODELS[k].aimSet=Object.values(MODELS[k].arm);buildWorld();buildBase();makeThumbs();resize();reset();hangar();
+ let last=performance.now();
+ (function loop(now){const dt=Math.min(.05,Math.max(0,((now||last)-last)/1000));last=now||last;
+  if(running){TIME+=dt;update(dt)}else{TIME+=dt*.3;if(!started)cam.yaw+=dt*.12}
+  render();stats();requestAnimationFrame(loop)})();
+}
+</script>
+
+</body></html>
